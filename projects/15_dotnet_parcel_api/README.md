@@ -6,7 +6,7 @@ Two versions of the same API, because PLRA's stack is .NET:
 | --- | --- | --- |
 | `src/ParcelApi` | ASP.NET Core 8 minimal API with **no NuGet packages**: GeoJSON read with System.Text.Json, a hand-written geometry core (`Geometry.cs`: shoelace area, ray-casting point-in-polygon, self-intersection test, Sutherland–Hodgman clipping, exact-area split by bisection) | **tested** (20 checks pass) |
 | `checks/ParcelApi.Checks` | Dependency-free check runner: geometry rules, the planted QA errors, and the live API over HTTP | tested |
-| `postgis_variant` | Production version: Npgsql + NetTopologySuite over the PostGIS LRMIS database, DB errors mapped to 409/423 | **untested** (NuGet unreachable in CI) |
+| `postgis_variant` | Production version: Npgsql + NetTopologySuite over the PostGIS LRMIS database, DB errors mapped to 409/423 | **builds in GitHub Actions**; not run against a database |
 
 ## Endpoints (`src/ParcelApi`)
 

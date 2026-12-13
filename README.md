@@ -6,7 +6,9 @@ Working projects for every tool and library in the job description of **Assistan
 
 > All data is synthetic. No real owner, parcel or record is used. Not affiliated with PLRA.
 
-**62 Python tests and 20 .NET checks pass** on every push (GitHub Actions; an equivalent Azure DevOps pipeline is included).
+**62 Python tests and 20 .NET checks pass** on every push in GitHub Actions, against a real PostGIS service; an equivalent Azure DevOps pipeline is included.
+
+[![ci](https://github.com/safdar404/geoplratest/actions/workflows/ci.yml/badge.svg)](https://github.com/safdar404/geoplratest/actions/workflows/ci.yml)
 
 ## Skill matrix: job description → project
 
@@ -42,7 +44,7 @@ Working projects for every tool and library in the job description of **Assistan
 | 12 | [Oracle Spatial model](projects/12_oracle_spatial) | SDO_GEOMETRY, PL/SQL | untested (no Oracle in CI) |
 | 13 | [OGC services](projects/13_ogc_services_mapserver_geoserver) | MapServer 8, MapProxy, GeoServer REST | MapServer + MapProxy tested; GeoServer untested |
 | 14 | [Parcel REST API](projects/14_fastapi_parcel_api) | FastAPI, PostGIS | tested |
-| 15 | [Parcel API in C#](projects/15_dotnet_parcel_api) | ASP.NET Core 8, NetTopologySuite | tested (offline build); Npgsql variant untested |
+| 15 | [Parcel API in C#](projects/15_dotnet_parcel_api) | ASP.NET Core 8, NetTopologySuite | tested; Npgsql + NetTopologySuite variant builds in CI |
 | 16 | [Citizen parcel finder](projects/16_leaflet_citizen_viewer) | Leaflet | browser-tested |
 | 17 | [UTM survey and digitising](projects/17_openlayers_utm_survey) | OpenLayers, proj4 | browser-tested |
 | 18 | [3D crop analytics](projects/18_maplibre_crop_analytics) | MapLibre GL (Mapbox GL JS API) | browser-tested |

@@ -1,5 +1,5 @@
 // Production variant of the parcel API: ASP.NET Core 8 + Npgsql + NetTopologySuite over the
-// PostGIS LRMIS database (project 10). UNTESTED in this repo's CI (NuGet unreachable there).
+// PostGIS LRMIS database (project 10). Compiled in GitHub Actions; not run against a database there.
 //
 //   export ConnectionStrings__Lrmis="Host=localhost;Database=lrmis;Username=gis;Password=gis"
 //   dotnet run

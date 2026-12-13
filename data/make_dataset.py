@@ -197,8 +197,9 @@ CROP_RGB = {"wheat": (85, 125, 46), "young_wheat": (127, 158, 74), "mustard": (2
             "sugarcane": (58, 102, 41), "berseem": (74, 138, 49), "stubble": (180, 157, 108),
             "ploughed": (123, 101, 73), "orchard": (70, 98, 48), "built_up": (150, 142, 128),
             "fallow": (171, 157, 124)}
-CROP_NIR = {"wheat": 190, "young_wheat": 150, "mustard": 165, "sugarcane": 215, "berseem": 200,
-            "stubble": 95, "ploughed": 70, "orchard": 180, "built_up": 80, "fallow": 90}
+# near-infrared surface reflectance (0-1): green crops reflect strongly, soil and roofs weakly
+CROP_NIR = {"wheat": .45, "young_wheat": .38, "mustard": .45, "sugarcane": .50, "berseem": .48,
+            "stubble": .22, "ploughed": .17, "orchard": .42, "built_up": .17, "fallow": .20}
 
 
 def build_rasters(truth: gpd.GeoDataFrame, roads: gpd.GeoDataFrame) -> None:
@@ -216,7 +217,7 @@ def build_rasters(truth: gpd.GeoDataFrame, roads: gpd.GeoDataFrame) -> None:
         patch = rng.normal(0, 1, (h // 20 + 1, w // 20 + 1))
         patch = np.kron(patch, np.ones((20, 20)))[:h, :w]
         lut = np.array([(134, 118, 90)] + [CROP_RGB[c] for c in crops], dtype=float)
-        nir_lut = np.array([100] + [CROP_NIR[c] for c in crops], dtype=float)
+        nir_lut = np.array([.18] + [CROP_NIR[c] for c in crops], dtype=float)
         rgb = lut[cls]
         textured = np.isin(cls, [crops.index(c) + 1 for c in ("wheat", "young_wheat", "mustard", "sugarcane", "berseem", "stubble", "ploughed")])
         rgb[textured] *= (0.92 + 0.08 * rows[textured])[:, None]
@@ -224,10 +225,10 @@ def build_rasters(truth: gpd.GeoDataFrame, roads: gpd.GeoDataFrame) -> None:
         nir = nir_lut[cls] * (1 + 0.05 * patch)
         # field bunds and roads
         bund = rasterize(((g.exterior, 1) for g in truth.geometry), out_shape=(h, w), transform=tr, fill=0, dtype="uint8")
-        rgb[bund == 1] = (196, 180, 138); nir[bund == 1] = 110
+        rgb[bund == 1] = (196, 180, 138); nir[bund == 1] = .2
         road = rasterize(((g.buffer(3 if s == "paved" else 2), 1) for g, s in zip(roads.geometry, roads.surface)),
                          out_shape=(h, w), transform=tr, fill=0, dtype="uint8")
-        rgb[road == 1] = (95, 95, 90); nir[road == 1] = 60
+        rgb[road == 1] = (95, 95, 90); nir[road == 1] = .12
         # tree crowns: orchards on a 6 m grid, plus road-side trees
         trees = [(x, y) for g, c in zip(truth.geometry, truth.crop) if c == "orchard"
                  for x in np.arange(g.bounds[0] + 3, g.bounds[2], 6) for y in np.arange(g.bounds[1] + 3, g.bounds[3], 6)
@@ -235,18 +236,18 @@ def build_rasters(truth: gpd.GeoDataFrame, roads: gpd.GeoDataFrame) -> None:
         trees += [(E0 + x, N0 + H / 2 + s * 6) for x in np.arange(5, W, 11) for s in (-1, 1) if rng.random() < .7]
         crowns = rasterize(((Point(x, y).buffer(2.2 + rng.random()), 1) for x, y in trees), out_shape=(h, w),
                            transform=tr, fill=0, dtype="uint8")
-        rgb[crowns == 1] = (48, 82, 34); nir[crowns == 1] = 205
+        rgb[crowns == 1] = (48, 82, 34); nir[crowns == 1] = .46
         rgb += rng.normal(0, 5, rgb.shape)
-        nir += rng.normal(0, 5, nir.shape)
-        rgb = np.clip(rgb, 0, 255).astype("uint8")
-        nir = np.clip(nir, 0, 255).astype("uint8")
-        if bands == 3:
-            data = np.moveaxis(rgb, -1, 0)
+        nir += rng.normal(0, .01, nir.shape)
+        rgb = np.clip(rgb, 0, 255)
+        if bands == 3:                         # 8-bit true-colour orthophoto
+            data, dtype = np.moveaxis(rgb, -1, 0).astype("uint8"), "uint8"
             desc = ("red", "green", "blue")
-        else:
-            data = np.stack([rgb[..., 2], rgb[..., 1], rgb[..., 0], nir])
-            desc = ("blue", "green", "red", "nir")
-        profile = dict(driver="GTiff", width=w, height=h, count=bands, dtype="uint8", crs=CRS, transform=tr,
+        else:                                  # 16-bit surface reflectance x 10000, like Sentinel-2 L2A
+            vis = rgb / 255 * 0.25
+            data = (np.clip(np.stack([vis[..., 2], vis[..., 1], vis[..., 0], nir]), 0, 1) * 10000).astype("uint16")
+            dtype, desc = "uint16", ("blue", "green", "red", "nir")
+        profile = dict(driver="GTiff", width=w, height=h, count=bands, dtype=dtype, crs=CRS, transform=tr,
                        compress="deflate", tiled=True, blockxsize=256, blockysize=256)
         with rasterio.open(OUT / name, "w", **profile) as dst:
             dst.write(data)

@@ -6,12 +6,17 @@ import streamlit as st
 from gisapp.share import task_actions
 from gisapp.common import ACRE, DATA, add_highlight, add_parcels, base_map, database_ok, have_mapserver, layer, parcels, pg_dsn, show_map, table
 
-st.title("Test-GeoStack")
-st.markdown("**GIS developer portfolio by Muhammad Safdar** · MSc GIS · 12+ years in GIS, remote sensing and spatial data  \n"
-            "Working projects for every tool in the job description of *Assistant Director (GIS Developer), "
-            "Punjab Land Records Authority*, on one synthetic Punjab mauza.")
+st.markdown("""<section class="gs-hero">
+  <div class="gs-hero-text">
+    <h1>Land records GIS, built end to end</h1>
+    <p>Working projects for every tool in the job description of <b>Assistant Director (GIS Developer)</b>,
+    Punjab Land Records Authority: parcel QA, intiqal geometry, imagery, PostGIS, OGC services and web maps,
+    all on one demonstration mauza.</p>
+    <p class="gs-by-line">Muhammad Safdar, MSc GIS, 12+ years in GIS, remote sensing and spatial data</p>
+  </div>
+</section>""", unsafe_allow_html=True)
 st.caption("All data is synthetic: no real owner, parcel or record. Not affiliated with PLRA. "
-           "Source: [github.com/safdar404/geoplratest](https://github.com/safdar404/geoplratest)")
+           "Source code: [github.com/safdar404/geoplratest](https://github.com/safdar404/geoplratest)")
 
 p = parcels()
 key = json.loads((DATA / "qa_answer_key.json").read_text())
@@ -24,7 +29,7 @@ c[4].metric("Planted errors", len(key))
 
 m = base_map()
 add_parcels(m, p, colour_by="land_use", fields=("khasra_no", "khewat_no", "land_use", "crop"))
-add_highlight(m, layer("road"), "#e7ecf3", "Roads", fields=["name"], fill_opacity=0)
+add_highlight(m, layer("road"), "#F4F6F5", "Roads", fields=["name"], fill_opacity=0)
 m._gs_title = "Mauza 421 Nawan Kot: land use"
 show_map(m, "home_mauza")
 left, right = st.columns([3, 2])
@@ -41,8 +46,8 @@ some split into 2-3 khasras. Shared by every page:
 - roads and facilities, GNSS corner survey, a 50-mauza gazetteer
 - the same parcels as a contractor delivery in Shapefile (no `.prj`), GeoJSON, KML and CSV""")
     ok, msg = database_ok(pg_dsn())
-    st.markdown(f"**Runtime:** PostGIS: {'✅ ' + msg if ok else '⚪ ' + msg}  \nMapServer: "
-                f"{'✅ installed' if have_mapserver() else '⚪ not installed (run with Docker for OGC pages)'}")
+    st.markdown(f"**Running here**  \nPostGIS: {'connected, ' + msg if ok else 'not connected (' + msg + ')'}  \n"
+                f"MapServer: {'installed' if have_mapserver() else 'not installed; the Docker image includes it'}")
 
 st.subheader("Skill matrix: job description → page")
 st.dataframe(pd.DataFrame([

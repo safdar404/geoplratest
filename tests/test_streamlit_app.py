@@ -29,7 +29,8 @@ def click(at: AppTest, label: str) -> AppTest:
 @pytest.mark.parametrize("name", PAGES)
 def test_page_renders(name):
     at = page(name)
-    assert at.title, "every page has a title"
+    html = " ".join(m.value for m in at.markdown)
+    assert "gs-head" in html or "gs-hero" in html, "every page has a header"
 
 
 def test_qa_clean_reference_has_no_issues():
@@ -74,7 +75,7 @@ def test_database_workflow():
 @pytest.mark.skipif(shutil.which("mapserv") is None, reason="MapServer not installed")
 def test_services_live():
     at = page("services")
-    assert at.success and "Live" in at.success[0].value
+    assert any("Live: MapServer" in m.value for m in at.markdown)
     assert len(at.dataframe[0].value) >= 1          # WFS filtered by khewat
 
 
@@ -97,7 +98,7 @@ def test_task_panel_on_every_task_page():
     for name in ("home", "qa", "mutation", "crops", "network", "geocoder", "crs"):
         at = page(name)
         labels = [b.label for b in at.get("download_button")]
-        assert "📄 Generate report" in labels and "🗜 Download all" in labels, name
+        assert "Generate report" in labels and "Download all (ZIP)" in labels, name
 
 
 def test_report_and_zip_contents():

@@ -52,7 +52,7 @@ counts = q("""SELECT (SELECT count(*) FROM lrmis.parcel WHERE valid_to IS NULL) 
                      (SELECT count(*) FROM lrmis.audit_log) AS audit_rows""").iloc[0]
 cols = st.columns(4)
 for col, (k, v) in zip(cols, counts.items()):
-    col.metric(k.replace("_", " "), int(v))
+    col.metric(k.replace("_", " ").capitalize(), int(v))
 
 t1, t2, t3, t4, t5 = st.tabs(["QA in SQL", "Intiqal workflow", "Parcel history and audit", "Integrity rules", "Index benchmark"])
 with t1:

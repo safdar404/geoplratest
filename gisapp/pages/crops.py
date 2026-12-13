@@ -40,7 +40,7 @@ for col, img, title, cmap in ((a, rgb, "Orthophoto (RGB)", None), (b, nd, "NDVI 
 
 stats = cm.zonal_stats(nd, prof, truth).assign(crop=truth.crop.values)
 st.subheader("NDVI per parcel by crop")
-st.bar_chart(stats.groupby("crop").ndvi_mean.mean().sort_values(), color="#5eead4", horizontal=True)
+st.bar_chart(stats.groupby("crop").ndvi_mean.mean().sort_values(), color="#0B7A75", horizontal=True)
 
 st.subheader("Girdawari check: does the recorded crop match the image?")
 n_stale = st.slider("Simulate stale girdawari entries (bare fields recorded as sugarcane)", 0, 20, min(20, max(0, qp("stale", 5))))

@@ -31,7 +31,7 @@ def run(layer: str, tol: float, ov: float, gap: float):
 p, issues = run(layer, tol, qa.MIN_OVERLAP_M2, qa.MIN_GAP_M2)
 cols = st.columns(6)
 for c, rule in zip(cols, ["invalid_geometry", "duplicate_id", "no_record_link", "overlap", "gap", "area_mismatch"]):
-    c.metric(rule.replace("_", " "), int((issues.rule == rule).sum()))
+    c.metric(rule.replace("_", " ").capitalize(), int((issues.rule == rule).sum()))
 
 m = base_map()
 add_parcels(m, p)

@@ -1,26 +1,34 @@
-# Test-GeoStack theme: Muhammad Safdar's signature palette (safdar404.github.io)
+# Test-GeoStack theme: survey-sheet colours (cadastral and topographic map palette)
 [theme]
-base = "dark"
-primaryColor = "#5eead4"
-backgroundColor = "#0a0e17"
-secondaryBackgroundColor = "#121a28"
-textColor = "#e7ecf3"
-linkColor = "#38bdf8"
-borderColor = "#25324a"
+base = "light"
+primaryColor = "#0B7A75"
+backgroundColor = "#F4F6F5"
+secondaryBackgroundColor = "#E9EEEC"
+textColor = "#12263A"
+linkColor = "#0B7A75"
+borderColor = "#DCE3E0"
 showWidgetBorder = true
-baseRadius = "12px"
-font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
-headingFont = "Instrument Serif:https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap"
-headingFontWeights = [400, 400, 400, 500, 500, 500]
-codeFont = "JetBrains Mono:https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
-dataframeHeaderBackgroundColor = "#172133"
-chartCategoricalColors = ["#5eead4", "#38bdf8", "#a78bfa", "#f472b6", "#fbbf24", "#34d399", "#fb7185", "#22d3ee"]
-chartSequentialColors = ["#0e2a33", "#114552", "#145f6f", "#1a7c8a", "#2a9aa3", "#3fb7b9", "#5eead4", "#a7f3e4", "#ccfbf1", "#f0fdfa"]
+baseRadius = "8px"
+buttonRadius = "6px"
+font = "Public Sans:https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap"
+headingFont = "Public Sans:https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap"
+headingFontWeights = [700, 650, 600, 600, 600, 600]
+codeFont = "IBM Plex Mono:https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap"
+codeFontSize = "0.82rem"
+dataframeHeaderBackgroundColor = "#EEF2F0"
+dataframeBorderColor = "#DCE3E0"
+chartCategoricalColors = ["#0B7A75", "#3F8A3C", "#D99A1E", "#C2412D", "#2B6CB0", "#7B4B94", "#C9B27C", "#1F6B3A"]
+chartSequentialColors = ["#E6F2F1", "#C6E2DF", "#A3D1CD", "#7EBFBA", "#58ACA6", "#349892", "#0B7A75", "#096661", "#07524E", "#053D3A"]
+chartDivergingColors = ["#C2412D", "#DE7A5F", "#F0B49F", "#F4F6F5", "#9CCFCB", "#4FA39E", "#0B7A75"]
 
 [theme.sidebar]
-backgroundColor = "#0e1420"
-secondaryBackgroundColor = "#172133"
-borderColor = "#1c2638"
+backgroundColor = "#12263A"
+secondaryBackgroundColor = "#1B3550"
+textColor = "#E3EAE8"
+primaryColor = "#5FC2BC"
+borderColor = "#24405E"
+linkColor = "#8FD6D1"
+showSidebarBorder = false
 
 [server]
 headless = true

@@ -27,14 +27,18 @@ for p in (ROOT / "flagships" / "cadastral_qa_pipeline", ROOT / "tools"):
 KANAL = 505.857
 MARLA = KANAL / 20
 ACRE = 4046.86
-# Muhammad Safdar's signature palette (portfolio: safdar404.github.io)
-BG, SURFACE, SURFACE2 = "#0a0e17", "#121a28", "#172133"
-TEAL, SKY, VIOLET, PINK, AMBER, ROSE, GREEN = "#5eead4", "#38bdf8", "#a78bfa", "#f472b6", "#fbbf24", "#fb7185", "#34d399"
-PALETTE = [TEAL, SKY, VIOLET, PINK, AMBER, GREEN, ROSE, "#22d3ee"]
-USE_COLOURS = {"cultivated": GREEN, "orchard": VIOLET, "abadi": AMBER, "banjar": PINK}
-CROP_COLOURS = {"wheat": "#84cc16", "young_wheat": "#d9f99d", "mustard": "#facc15", "sugarcane": "#14b8a6",
-                "berseem": "#22d3ee", "orchard": "#10b981", "stubble": "#fdba74", "ploughed": "#f97316",
-                "fallow": "#fde68a", "built_up": "#fb7185"}
+# Survey-sheet palette: the colours of Punjab cadastral and topographic maps, tuned for screens.
+INK, PAPER, SURFACE, LINE, MUTED = "#12263A", "#F4F6F5", "#FFFFFF", "#DCE3E0", "#5B6B73"
+CANAL, FIELD, WHEAT, BRICK, WATER, PLUM, SAND = "#0B7A75", "#3F8A3C", "#D99A1E", "#C2412D", "#2B6CB0", "#7B4B94", "#C9B27C"
+PARCEL_LINE = "#FFD84D"          # cadastral yellow: how parcel boundaries are drawn over imagery
+# Older names used by the pages, mapped onto the survey palette
+BG, SURFACE2 = INK, "#EEF2F0"
+TEAL, SKY, VIOLET, PINK, AMBER, ROSE, GREEN = CANAL, WATER, PLUM, BRICK, WHEAT, "#A8553E", FIELD
+PALETTE = [CANAL, FIELD, WHEAT, BRICK, WATER, PLUM, SAND, "#1F6B3A"]
+USE_COLOURS = {"cultivated": "#6BA644", "orchard": "#1F6B3A", "abadi": "#B4472C", "banjar": SAND}
+CROP_COLOURS = {"wheat": "#7FAF3C", "young_wheat": "#B9D77E", "mustard": "#E8C21C", "sugarcane": "#1E7B4F",
+                "berseem": "#4FB286", "orchard": "#2F5D34", "stubble": "#C9A86A", "ploughed": "#8A6240",
+                "fallow": "#D8C9A3", "built_up": "#A94A35"}
 
 
 def kanal_marla(m2: float) -> str:
@@ -107,18 +111,21 @@ def base_map(height_zoom: int = 17, imagery: bool = True) -> folium.Map:
         folium.raster_layers.ImageOverlay(image=uri, bounds=bounds, name="Orthophoto 0.5 m",
                                           show=True).add_to(m)
     _inject(m, f"""
-      .leaflet-container{{background:{BG};font-family:Inter,system-ui,sans-serif}}
-      .leaflet-control-layers,.leaflet-control-scale-line,.leaflet-control-mouseposition,.leaflet-control-search .search-input{{
-        background:{SURFACE}!important;color:#e7ecf3!important;border-color:rgba(148,163,184,.3)!important}}
-      .leaflet-bar a{{background-color:#e7ecf3!important}}
-      .leaflet-bar a:hover{{background-color:{TEAL}!important}}
-      .leaflet-control-zoom a{{color:{BG}!important;font-weight:700}}
-      .leaflet-control-layers{{border-radius:12px!important;box-shadow:0 10px 30px -12px #000}}
-      .leaflet-control-layers-base label:first-child,.leaflet-control-layers label{{font-size:12.5px}}
-      .leaflet-tooltip{{background:{SURFACE};color:#e7ecf3;border:1px solid {TEAL};border-radius:8px}}
-      .gs-legend{{background:{SURFACE}e6;color:#e7ecf3;
-        padding:8px 12px;border-radius:12px;border:1px solid rgba(148,163,184,.25);font:12px Inter,system-ui,sans-serif}}
-      .gs-legend i{{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px}}
+      .leaflet-container{{background:#DDE3E0;font-family:'Public Sans',system-ui,sans-serif}}
+      .leaflet-bar,.leaflet-control-layers{{border:1px solid {LINE}!important;box-shadow:0 2px 6px rgba(18,38,58,.12)!important}}
+      .leaflet-bar a{{color:{INK}!important}}
+      .leaflet-bar a:hover{{background-color:#E6F2F1!important}}
+      .leaflet-control-scale-line{{background:rgba(255,255,255,.85)!important;color:{INK}!important;border-color:{INK}!important}}
+      .leaflet-control-mouseposition{{background:rgba(255,255,255,.9)!important;color:{INK}!important;padding:2px 6px;border-radius:4px;
+        font:12px 'IBM Plex Mono',monospace}}
+      .leaflet-control-search .search-input{{color:{INK}!important;font:13px 'Public Sans',sans-serif}}
+      .leaflet-tooltip,.leaflet-popup-content-wrapper{{background:#fff;color:{INK};border:1px solid {LINE};border-radius:6px;
+        box-shadow:0 4px 14px rgba(18,38,58,.18);font:12.5px 'Public Sans',sans-serif}}
+      .gs-legend{{background:rgba(255,255,255,.94);color:{INK};border:1px solid {LINE};border-radius:8px;padding:8px 12px;
+        font:12px 'Public Sans',sans-serif;line-height:1.7;box-shadow:0 2px 8px rgba(18,38,58,.15)}}
+      .gs-legend b{{display:block;margin-bottom:2px}}
+      .gs-legend i{{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:7px;vertical-align:-2px;
+        border:1px solid rgba(18,38,58,.25)}}
     """)
     m.fit_bounds(bounds)
     m._gs_bounds = bounds
@@ -127,7 +134,7 @@ def base_map(height_zoom: int = 17, imagery: bool = True) -> folium.Map:
 
 def add_parcels(m: folium.Map, gdf: gpd.GeoDataFrame, colour_by: str | None = None, name: str = "Parcels",
                 fields=("khasra_no", "khewat_no", "land_use"), weight: float = 1.2, fill_opacity: float = .25,
-                palette: dict | None = None, line: str = TEAL) -> None:
+                palette: dict | None = None, line: str = PARCEL_LINE) -> None:
     g = gdf.to_crs(4326).copy()
     for c in g.columns:
         if c != "geometry" and not pd.api.types.is_numeric_dtype(g[c]):
@@ -140,7 +147,7 @@ def add_parcels(m: folium.Map, gdf: gpd.GeoDataFrame, colour_by: str | None = No
                 "fillOpacity": fill_opacity if colour_by else 0.02}
 
     gj = folium.GeoJson(g, name=name, style_function=style,
-                        highlight_function=lambda f: {"weight": 4, "color": SKY, "fillOpacity": .45},
+                        highlight_function=lambda f: {"weight": 3.5, "color": "#FFFFFF", "fillOpacity": .45},
                         tooltip=folium.GeoJsonTooltip(fields=[f for f in fields if f in g.columns]),
                         popup=folium.GeoJsonPopup(fields=[f for f in fields if f in g.columns]))
     gj._gs_colour = line
@@ -189,7 +196,7 @@ TOOLBAR_JS = r"""
   var bar = L.DomUtil.create('div', 'gs-bar', map.getContainer());
   L.DomEvent.disableClickPropagation(bar); L.DomEvent.disableScrollPropagation(bar);
   var h = '<div class="gs-brand-m"><img src="' + cfg.icon + '" alt=""><span><b>' + cfg.title + '</b><small>Test-GeoStack</small></span></div>';
-  h += '<label class="gs-grp" title="Basemap">🛰️<select class="gs-base">' + cfg.bases.map(function(b){
+  h += '<label class="gs-grp" title="Basemap">Basemap<select class="gs-base">' + cfg.bases.map(function(b){
          return '<option' + (b.name === current ? ' selected' : '') + '>' + b.name + '</option>'; }).join('') + '</select></label>';
   h += '<div class="gs-grp gs-layers">' + cfg.overs.map(function(o, i){
          return '<label class="gs-chip" title="Show or hide"><input type="checkbox" data-i="' + i + '"' + (o.on ? ' checked' : '') +
@@ -198,9 +205,9 @@ TOOLBAR_JS = r"""
          'Ortho<input type="range" class="gs-img" min="0" max="100" value="100"><em>100%%</em></label>';
   h += '<label class="gs-grp gs-rng" title="Parcels and other vector layers: transparency">Vectors' +
        '<input type="range" class="gs-vec" min="0" max="100" value="100"><em>100%%</em></label>';
-  h += '<div class="gs-grp gs-acts"><button class="gs-fit" title="Fit the data to the map canvas">⤢ Fit</button>' +
-       '<button class="gs-png" title="Download this view as a PNG image">📷 PNG</button>' +
-       '<button class="gs-gj" title="Download the visible vector layers as GeoJSON">⬇ GeoJSON</button></div>';
+  h += '<div class="gs-grp gs-acts"><button class="gs-fit" title="Fit the data to the map canvas">Fit to data</button>' +
+       '<button class="gs-gj" title="Download the visible vector layers as GeoJSON">GeoJSON</button>' +
+       '<button class="gs-png" title="Download this view as a PNG image">Save PNG</button></div>';
   bar.innerHTML = h;
   function place(){ var t = bar.offsetHeight + 8;
     map.getContainer().querySelectorAll('.leaflet-top').forEach(function(e){ e.style.top = t + 'px'; }); }
@@ -231,8 +238,8 @@ TOOLBAR_JS = r"""
       caption: function(){ return cfg.title + ' · Test-GeoStack · Muhammad Safdar · ' + new Date().toLocaleString(); },
       captionFontSize: 14, captionFont: 'Arial', captionColor: '#e7ecf3', captionBgColor: '#0a0e17', captionOffset: 6}).addTo(map) : null);
   bar.querySelector('.gs-png').onclick = function(){ var b = this; if (!shooter) return;
-    b.textContent = '⏳ PNG'; shooter.takeScreen('blob').then(function(blob){ save(blob, cfg.file + '.png'); b.textContent = '📷 PNG'; })
-      .catch(function(e){ b.textContent = '⚠ PNG'; console.error(e); }); };
+    b.textContent = 'Saving…'; shooter.takeScreen('blob').then(function(blob){ save(blob, cfg.file + '.png'); b.textContent = 'Save PNG'; })
+      .catch(function(e){ b.textContent = 'PNG failed'; console.error(e); }); };
   function save(blob, name){ var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
   var auto = true;                       // keep the data fitted to the canvas until the user pans or zooms
@@ -248,23 +255,27 @@ TOOLBAR_JS = r"""
 """
 
 TOOLBAR_CSS = f"""
-.gs-bar{{position:absolute;top:8px;left:8px;right:8px;z-index:1000;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;
-  padding:6px 10px;background:{BG}e8;backdrop-filter:blur(6px);border:1px solid #25324a;border-radius:12px;color:#e7ecf3;
-  font:12px Inter,system-ui,sans-serif;box-shadow:0 12px 30px -16px #000}}
-.gs-brand-m{{display:flex;align-items:center;gap:8px;padding-right:6px;border-right:1px solid #25324a}}
-.gs-brand-m img{{width:26px;height:26px}} .gs-brand-m b{{display:block;font-size:12.5px;color:#e7ecf3;white-space:nowrap}}
-.gs-brand-m small{{display:block;font:italic 11px 'Instrument Serif',Georgia,serif;color:{TEAL}}}
-.gs-grp{{display:flex;align-items:center;gap:6px;color:#98a3b6}}
-.gs-bar select{{background:{SURFACE};color:#e7ecf3;border:1px solid #25324a;border-radius:8px;padding:3px 6px;font:12px Inter,sans-serif}}
+.gs-bar{{position:absolute;top:8px;left:8px;right:8px;z-index:1000;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;
+  padding:7px 10px;background:rgba(255,255,255,.95);backdrop-filter:blur(4px);border:1px solid {LINE};border-radius:8px;color:{INK};
+  font:12.5px 'Public Sans',system-ui,sans-serif;box-shadow:0 3px 12px rgba(18,38,58,.16)}}
+.gs-brand-m{{display:flex;align-items:center;gap:8px;padding-right:10px;border-right:1px solid {LINE}}}
+.gs-brand-m img{{width:26px;height:26px}} .gs-brand-m b{{display:block;font-size:13px;font-weight:700;color:{INK};white-space:nowrap}}
+.gs-brand-m small{{display:block;font-size:11px;color:{CANAL};font-weight:600}}
+.gs-grp{{display:flex;align-items:center;gap:6px;color:{MUTED};font-weight:600}}
+.gs-bar select{{background:#fff;color:{INK};border:1px solid {LINE};border-radius:6px;padding:3px 6px;font:12.5px 'Public Sans',sans-serif}}
 .gs-layers{{flex-wrap:wrap;gap:4px}}
-.gs-chip{{display:flex;align-items:center;gap:5px;padding:3px 8px;border:1px solid #25324a;border-radius:999px;background:{SURFACE};
-  color:#e7ecf3;cursor:pointer;white-space:nowrap}}
-.gs-chip input{{margin:0;accent-color:{TEAL}}} .gs-chip i{{width:9px;height:9px;border-radius:2px;display:inline-block}}
-.gs-rng input{{width:90px;accent-color:{TEAL}}} .gs-rng em{{font-style:normal;color:{TEAL};width:34px}}
-.gs-acts{{margin-left:auto}}
-.gs-acts button{{background:linear-gradient(90deg,{TEAL},{SKY});color:#04201c;border:0;border-radius:8px;padding:4px 9px;
-  font:600 12px Inter,sans-serif;cursor:pointer}}
-.gs-acts button:hover{{filter:brightness(1.1);box-shadow:0 0 0 2px {VIOLET}66}}
+.gs-chip{{display:flex;align-items:center;gap:6px;padding:3px 9px;border:1px solid {LINE};border-radius:6px;background:#fff;
+  color:{INK};font-weight:500;cursor:pointer;white-space:nowrap}}
+.gs-chip:has(input:checked){{border-color:{CANAL};background:#EEF7F6}}
+.gs-chip input{{margin:0;accent-color:{CANAL}}} .gs-chip i{{width:10px;height:10px;border-radius:2px;display:inline-block;
+  border:1px solid rgba(18,38,58,.3)}}
+.gs-rng input{{width:90px;accent-color:{CANAL}}} .gs-rng em{{font-style:normal;color:{INK};width:36px;font-variant-numeric:tabular-nums}}
+.gs-acts{{margin-left:auto;gap:6px}}
+.gs-acts button{{background:#fff;color:{INK};border:1px solid {LINE};border-radius:6px;padding:4px 10px;
+  font:600 12.5px 'Public Sans',sans-serif;cursor:pointer}}
+.gs-acts button.gs-png{{background:{CANAL};border-color:{CANAL};color:#fff}}
+.gs-acts button:hover{{border-color:{CANAL};color:{CANAL}}} .gs-acts button.gs-png:hover{{background:#096661;color:#fff}}
+.gs-bar :focus-visible{{outline:2px solid {CANAL};outline-offset:2px}}
 """
 
 
@@ -340,13 +351,12 @@ def show_map(m: folium.Map, key: str = "map", returned: list | None = None, heig
     m._gs_drawn = drawn
     if downloads:
         c1, c2 = st.columns([1, 5])
-        c1.download_button(f"⬇ My drawings ({len(drawn)})", json.dumps({"type": "FeatureCollection", "features": drawn}),
+        c1.download_button(f"My drawings ({len(drawn)})", json.dumps({"type": "FeatureCollection", "features": drawn}),
                            f"{key}_drawings.geojson", "application/geo+json", key=f"{key}-draw", disabled=not drawn,
-                           help="Draw on the map with the pencil tools, then download as GeoJSON")
-        c2.caption("**Map header bar:** basemap · layers on/off · **Ortho** and **Vectors** transparency (slide left to see the "
-                   "satellite image underneath) · ⤢ Fit · 📷 PNG · ⬇ GeoJSON.  **Tools:** khasra search · measure · draw · "
-                   "full screen · my location · coordinates · minimap. The parcels are synthetic, so they do not line up "
-                   "with the real satellite image.")
+                           icon=":material/draw:", help="Draw on the map with the pencil tools, then download as GeoJSON")
+        c2.caption("Use the bar on top of the map to switch the basemap, turn layers on and off, and fade the orthophoto "
+                   "or the parcels to see the satellite image underneath. The left toolbar has khasra search, measuring, "
+                   "drawing, full screen and your location. Parcels are synthetic and do not line up with the satellite image.")
     return out
 
 
@@ -376,8 +386,21 @@ def have_mapserver() -> bool:
     return shutil.which("mapserv") is not None
 
 
+STATUS_STYLE = {"tested": ("Tested", FIELD, "#EEF6ED"), "untested": ("Not run here", WHEAT, "#FBF3E2"),
+                "info": ("Note", WATER, "#EAF1F9")}
+
+
 def status(kind: str, text: str) -> None:
-    {"tested": st.success, "untested": st.warning, "info": st.info}.get(kind, st.info)(text)
+    """A quiet callout: what was verified, or why something is not live here."""
+    import html as _h
+    label, colour, bg = STATUS_STYLE.get(kind, STATUS_STYLE["info"])
+    for prefix in ("Tested: ", "Untested here: ", "Untested: ", "Tested in a browser: ", "Live: "):
+        if text.startswith(prefix) and prefix != "Live: ":
+            text = text[len(prefix):]
+            text = text[:1].upper() + text[1:]
+            break
+    st.markdown(f"<div class='gs-status' style='border-left-color:{colour};background:{bg}'>"
+                f"<b style='color:{colour}'>{label}</b><span>{_h.escape(text)}</span></div>", unsafe_allow_html=True)
 
 
 def source(path: str, language: str = "python", lines: int | None = None) -> None:
@@ -388,5 +411,9 @@ def source(path: str, language: str = "python", lines: int | None = None) -> Non
 
 
 def page_header(title: str, project: str, tools: str) -> None:
-    st.title(title)
-    st.caption(f"{project} · {tools} · synthetic data, not real land records")
+    """Page title with the project code and the libraries it uses as chips."""
+    import html as _h
+    chips = "".join(f"<span class='gs-tool'>{_h.escape(t.strip())}</span>" for t in tools.split(",") if t.strip())
+    st.markdown(f"<div class='gs-head'><div class='gs-chips'><span class='gs-code'>{_h.escape(project)}</span>{chips}</div>"
+                f"<h1>{_h.escape(title)}</h1><p>Synthetic data for demonstration; not real land records.</p></div>",
+                unsafe_allow_html=True)

@@ -31,6 +31,15 @@ jobs:
       - name: ArcPy toolbox syntax check (ArcPy itself needs a licence)
         run: python -c "import ast; ast.parse(open('projects/09_arcpy_cadastre_toolbox/PLRACadastre.pyt').read())"
 
+  compose:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate docker-compose files
+        run: |
+          docker compose config -q
+          docker compose -f projects/13_ogc_services_mapserver_geoserver/geoserver/docker-compose.yml config -q
+
   dotnet:
     runs-on: ubuntu-24.04
     steps:

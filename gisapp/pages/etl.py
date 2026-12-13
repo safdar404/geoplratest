@@ -4,11 +4,10 @@ from pathlib import Path
 import geopandas as gpd
 import pandas as pd
 import streamlit as st
-from streamlit_folium import st_folium
 
 import pipeline
 import stream_validator as sv
-from gisapp.common import DATA, add_parcels, base_map, page_header, status
+from gisapp.common import AMBER, DATA, PINK, SKY, TEAL, add_parcels, base_map, page_header, show_map, status
 
 page_header("Contractor delivery ETL and validation", "Projects 03 and 04", "GDAL/OGR, pyogrio, Fiona")
 status("tested", "Tested: four files in four formats and two CRSs merge into 132 parcels in UTM 43N, matching the truth within 1 cm.")
@@ -48,10 +47,11 @@ if st.button("Run ingest", type="primary") or "etl_out" in st.session_state:
         st.json(dict(v))
         st.download_button("Download merged GeoPackage", (out / "merged.gpkg").read_bytes(), "merged.gpkg")
     with b:
-        m = base_map()
-        add_parcels(m, merged, colour_by="source_file", fields=("khasra_no", "source_file"),
-                    palette=dict(zip(sorted(merged.source_file.unique()), ["#22d3ee", "#a3e635", "#fbbf24", "#ff2e88"])), fill_opacity=.35)
-        st_folium(m, height=480, use_container_width=True, returned_objects=[])
+        st.markdown("**Merged parcels, coloured by the file they came from**")
+    m = base_map()
+    add_parcels(m, merged, colour_by="source_file", fields=("khasra_no", "source_file"),
+                palette=dict(zip(sorted(merged.source_file.unique()), [TEAL, SKY, AMBER, PINK])), fill_opacity=.4)
+    show_map(m, "etl_merged")
 
 st.subheader("Urdu owner names in shapefiles")
 st.markdown("Writing with `encoding='utf-8'` creates the `.cpg` file, so ArcGIS and QGIS show Urdu correctly instead of `????`.")

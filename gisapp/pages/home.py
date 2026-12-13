@@ -2,11 +2,10 @@ import json
 
 import pandas as pd
 import streamlit as st
-from streamlit_folium import st_folium
 
-from gisapp.common import ACRE, DATA, add_highlight, add_parcels, base_map, database_ok, have_mapserver, layer, parcels, pg_dsn, table
+from gisapp.common import ACRE, DATA, add_highlight, add_parcels, base_map, database_ok, have_mapserver, layer, parcels, pg_dsn, show_map, table
 
-st.title("PLRA GeoStack")
+st.title("Test-GeoStack")
 st.markdown("**GIS developer portfolio by Muhammad Safdar** · MSc GIS · 12+ years in GIS, remote sensing and spatial data  \n"
             "Working projects for every tool in the job description of *Assistant Director (GIS Developer), "
             "Punjab Land Records Authority*, on one synthetic Punjab mauza.")
@@ -22,12 +21,14 @@ c[2].metric("Khewats", len(table("khewat.csv")))
 c[3].metric("Owners", len(table("owner.csv")))
 c[4].metric("Planted errors", len(key))
 
+m = base_map()
+add_parcels(m, p, colour_by="land_use", fields=("khasra_no", "khewat_no", "land_use", "crop"))
+add_highlight(m, layer("road"), "#e7ecf3", "Roads", fields=["name"], fill_opacity=0)
+show_map(m, "home_mauza")
 left, right = st.columns([3, 2])
 with left:
-    m = base_map()
-    add_parcels(m, p, colour_by="land_use", fields=("khasra_no", "khewat_no", "land_use", "crop"))
-    add_highlight(m, layer("road"), "#e2e8f0", "Roads", fields=["name"], fill_opacity=0)
-    st_folium(m, height=520, use_container_width=True, returned_objects=[])
+    st.markdown("**Planted errors** (the answer key every QA tool is tested against):")
+    st.dataframe(pd.DataFrame(key), hide_index=True, width="stretch")
 with right:
     st.subheader("The demo mauza")
     st.markdown("""Nawan Kot (hadbast 421): **4 murabbas × 25 killas**, each killa about 220 × 198 ft (1 acre, 8 kanal),
@@ -37,8 +38,6 @@ some split into 2-3 khasras. Shared by every page:
 - khewat register with owners and shares, mutation history
 - roads and facilities, GNSS corner survey, a 50-mauza gazetteer
 - the same parcels as a contractor delivery in Shapefile (no `.prj`), GeoJSON, KML and CSV""")
-    st.markdown("**Planted errors** (the answer key every QA tool is tested against):")
-    st.dataframe(pd.DataFrame(key), hide_index=True, width="stretch")
     ok, msg = database_ok(pg_dsn())
     st.markdown(f"**Runtime:** PostGIS: {'✅ ' + msg if ok else '⚪ ' + msg}  \nMapServer: "
                 f"{'✅ installed' if have_mapserver() else '⚪ not installed (run with Docker for OGC pages)'}")

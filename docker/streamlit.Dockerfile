@@ -1,6 +1,6 @@
-# PLRA GeoStack: the Streamlit app with every project, plus MapServer for the live OGC page.
-#   docker build -f docker/streamlit.Dockerfile -t plra-geostack .
-#   docker run -p 8501:8501 plra-geostack                       # without a database
+# Test-GeoStack: the Streamlit app with every project, plus MapServer for the live OGC page.
+#   docker build -f docker/streamlit.Dockerfile -t test-geostack .
+#   docker run -p 8501:8501 test-geostack                       # without a database
 #   docker compose up streamlit                                 # with PostGIS:  http://localhost:8501
 FROM python:3.12-slim-bookworm
 

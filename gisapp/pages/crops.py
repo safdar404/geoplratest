@@ -6,10 +6,9 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 import rasterio  # noqa: E402
 import streamlit as st  # noqa: E402
-from streamlit_folium import st_folium  # noqa: E402
 
 import crop_monitor as cm  # noqa: E402
-from gisapp.common import CROP_COLOURS, DATA, add_highlight, add_parcels, base_map, page_header, parcels, status  # noqa: E402
+from gisapp.common import CROP_COLOURS, DATA, PINK, add_highlight, add_parcels, base_map, page_header, parcels, show_map, status  # noqa: E402
 
 page_header("Crop monitoring and girdawari check", "Project 05", "Rasterio, NumPy")
 status("tested", "Tested: NDVI separates green crops from bare land; stale girdawari entries are flagged.")
@@ -40,7 +39,7 @@ for col, img, title, cmap in ((a, rgb, "Orthophoto (RGB)", None), (b, nd, "NDVI 
 
 stats = cm.zonal_stats(nd, prof, truth).assign(crop=truth.crop.values)
 st.subheader("NDVI per parcel by crop")
-st.bar_chart(stats.groupby("crop").ndvi_mean.mean().sort_values(), color="#a3e635", horizontal=True)
+st.bar_chart(stats.groupby("crop").ndvi_mean.mean().sort_values(), color="#5eead4", horizontal=True)
 
 st.subheader("Girdawari check: does the recorded crop match the image?")
 n_stale = st.slider("Simulate stale girdawari entries (bare fields recorded as sugarcane)", 0, 20, 5)
@@ -49,16 +48,19 @@ recorded = truth.crop.copy()
 stale = truth.index[truth.crop.isin(["ploughed", "stubble", "fallow"])][:n_stale]
 recorded.loc[stale] = "sugarcane"
 report = cm.girdawari_check(stats.drop(columns="crop"), recorded, threshold=thr)
-k1, k2 = st.columns([2, 3])
+k1, k2 = st.columns([1, 2])
 with k1:
     st.dataframe(report.status.value_counts().rename("parcels"), width="stretch")
     st.dataframe(report[report.status != "consistent"][["khasra_no", "recorded_crop", "ndvi_mean", "status"]],
                  hide_index=True, width="stretch")
 with k2:
+    st.markdown("**Recorded crop on the map; pink outline = girdawari does not match the image**")
+if True:
     m = base_map()
     add_parcels(m, truth.assign(colour=truth.crop.map(CROP_COLOURS)), colour_by="colour",
                 fields=("khasra_no", "crop"), fill_opacity=.35)
     flagged = truth[report.status.values != "consistent"]
-    add_highlight(m, flagged, "#ff2e88", "Mismatch", fields=["khasra_no", "crop"], fill_opacity=.0)
-    st_folium(m, height=440, use_container_width=True, returned_objects=[], key=f"g{n_stale}{thr}")
+    add_highlight(m, flagged, PINK, "Mismatch", fields=["khasra_no", "crop"], fill_opacity=.0)
+    m._gs_legend = dict(sorted(CROP_COLOURS.items()), **{"girdawari mismatch": PINK})
+    show_map(m, f"girdawari_{n_stale}_{round(thr * 100)}")
 st.download_button("Download girdawari report (CSV)", report.to_csv(index=False), "girdawari_check.csv")

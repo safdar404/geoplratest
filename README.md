@@ -1,4 +1,4 @@
-# PLRA GeoStack · GIS developer portfolio
+# Test-GeoStack · GIS developer portfolio
 
 **Muhammad Safdar** · MSc GIS · 12+ years in GIS, remote sensing and spatial data · [LinkedIn](https://www.linkedin.com/in/safdar-geoai/) · [Portfolio](https://safdar404.github.io/)
 
@@ -17,7 +17,7 @@ Working projects for every tool and library in the job description of **Assistan
 | Way to run | Command | What works |
 | --- | --- | --- |
 | Docker, whole stack | `docker compose up --build streamlit` → http://localhost:8501 | everything, including the PostGIS and MapServer pages |
-| Docker, app only | `docker build -f docker/streamlit.Dockerfile -t plra-geostack .` then `docker run -p 8501:8501 plra-geostack` | all pages except the live database ones |
+| Docker, app only | `docker build -f docker/streamlit.Dockerfile -t test-geostack .` then `docker run -p 8501:8501 test-geostack` | all pages except the live database ones |
 | Local Python | `pip install -r requirements.txt` then `streamlit run streamlit_app.py` | as above; set `PG_DSN` for the database pages |
 | Streamlit Community Cloud | see below | all pages; add a `PG_DSN` secret for the database pages |
 

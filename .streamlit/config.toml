@@ -1,9 +1,26 @@
+# Test-GeoStack theme: Muhammad Safdar's signature palette (safdar404.github.io)
 [theme]
 base = "dark"
-primaryColor = "#22d3ee"
-backgroundColor = "#0b1020"
-secondaryBackgroundColor = "#141b2d"
-textColor = "#e6edf7"
+primaryColor = "#5eead4"
+backgroundColor = "#0a0e17"
+secondaryBackgroundColor = "#121a28"
+textColor = "#e7ecf3"
+linkColor = "#38bdf8"
+borderColor = "#25324a"
+showWidgetBorder = true
+baseRadius = "12px"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+headingFont = "Instrument Serif:https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap"
+headingFontWeights = [400, 400, 400, 500, 500, 500]
+codeFont = "JetBrains Mono:https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"
+dataframeHeaderBackgroundColor = "#172133"
+chartCategoricalColors = ["#5eead4", "#38bdf8", "#a78bfa", "#f472b6", "#fbbf24", "#34d399", "#fb7185", "#22d3ee"]
+chartSequentialColors = ["#0e2a33", "#114552", "#145f6f", "#1a7c8a", "#2a9aa3", "#3fb7b9", "#5eead4", "#a7f3e4", "#ccfbf1", "#f0fdfa"]
+
+[theme.sidebar]
+backgroundColor = "#0e1420"
+secondaryBackgroundColor = "#172133"
+borderColor = "#1c2638"
 
 [server]
 headless = true

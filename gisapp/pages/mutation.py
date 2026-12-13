@@ -1,10 +1,9 @@
 import geopandas as gpd
 import pandas as pd
 import streamlit as st
-from streamlit_folium import st_folium
 
 import mutation_engine as me
-from gisapp.common import add_highlight, add_parcels, base_map, kanal_marla, page_header, parcels, status
+from gisapp.common import AMBER, GREEN, PINK, SKY, add_highlight, add_parcels, base_map, kanal_marla, map_height, page_header, parcels, show_map, status
 
 page_header("Mutation (intiqal) geometry engine", "Project 02", "Shapely 2")
 status("tested", "Tested: exact-area splits (0.01 m²), merge, repair, snapping and mutation checks; 10 unit tests.")
@@ -13,7 +12,7 @@ truth = parcels("parcel_truth")
 tab1, tab2 = st.tabs(["Taqseem (partition)", "Repair and snap the contractor's errors"])
 
 with tab1:
-    c1, c2 = st.columns([1, 2])
+    c1, c2 = st.columns([1, 3])
     with c1:
         khasra = st.selectbox("Khasra to partition", sorted(truth.khasra_no), index=sorted(truth.khasra_no).index("41//8"))
         n = st.radio("Number of parts", [2, 3], horizontal=True)
@@ -38,13 +37,14 @@ with tab1:
     with c2:
         m = base_map()
         add_parcels(m, truth)
-        colours = ["#a3e635", "#22d3ee", "#ff2e88"]
+        colours = [GREEN, SKY, PINK]
         for k, name, col in zip(kids, names, colours):
             add_highlight(m, gpd.GeoDataFrame({"khasra": [name], "area_m2": [round(k.area, 1)]}, geometry=[k], crs=truth.crs),
                           col, name, fields=["khasra", "area_m2"], fill_opacity=.45)
         b = gpd.GeoSeries([parent], crs=truth.crs).to_crs(4326).total_bounds
         m.fit_bounds([[b[1], b[0]], [b[3], b[2]]], padding=(60, 60))
-        st_folium(m, height=520, use_container_width=True, returned_objects=[], key=f"split-{khasra}-{shares}")
+        m._gs_legend = dict(zip(names, colours))
+        show_map(m, f"split_{khasra.replace('/', '_')}_{n}_{round(shares[0] * 100)}")
 
 with tab2:
     delivered = parcels("parcel")
@@ -68,5 +68,5 @@ with tab2:
             m = base_map()
             add_parcels(m, data)
             changed = data[data.khasra_no.isin(["41//14", "42//14", "51//19"])]
-            add_highlight(m, changed, "#ff2e88" if title == "Before" else "#a3e635", "Changed", fields=["khasra_no"], fill_opacity=.3)
-            st_folium(m, height=420, use_container_width=True, returned_objects=[], key=f"fix-{title}")
+            add_highlight(m, changed, PINK if title == "Before" else GREEN, "Changed", fields=["khasra_no"], fill_opacity=.3)
+            show_map(m, f"fix_{title.lower()}", height=int(map_height() * .85), downloads=False)

@@ -2,10 +2,9 @@ import io
 
 import geopandas as gpd
 import streamlit as st
-from streamlit_folium import st_folium
 
 import parcel_qa as qa
-from gisapp.common import DATA, add_highlight, add_parcels, base_map, page_header, status
+from gisapp.common import AMBER, DATA, PINK, add_highlight, add_parcels, base_map, page_header, show_map, status
 
 page_header("Cadastral parcel QA", "Project 01", "GeoPandas, Shapely")
 status("tested", "Tested: finds all 8 planted errors; the clean reference passes. Same rules as the PostGIS, .NET and ArcPy versions.")
@@ -32,15 +31,17 @@ cols = st.columns(6)
 for c, rule in zip(cols, ["invalid_geometry", "duplicate_id", "no_record_link", "overlap", "gap", "area_mismatch"]):
     c.metric(rule.replace("_", " "), int((issues.rule == rule).sum()))
 
-left, right = st.columns([3, 2])
+m = base_map()
+add_parcels(m, p)
+add_highlight(m, issues[issues.severity == "error"], PINK, "Errors", fields=["rule", "khasra_no", "detail"])
+add_highlight(m, issues[issues.severity == "warning"], AMBER, "Warnings", fields=["rule", "khasra_no", "detail"], fill_opacity=.35)
+m._gs_legend = {"Error": PINK, "Warning (area)": AMBER}
+show_map(m, f"qa_{layer}")
+st.subheader("Issue register")
+left, right = st.columns([4, 1])
 with left:
-    m = base_map()
-    add_parcels(m, p)
-    add_highlight(m, issues[issues.severity == "error"], "#ff2e88", "Errors", fields=["rule", "khasra_no", "detail"])
-    add_highlight(m, issues[issues.severity == "warning"], "#fbbf24", "Warnings", fields=["rule", "khasra_no", "detail"], fill_opacity=.35)
-    st_folium(m, height=560, use_container_width=True, returned_objects=[])
+    st.dataframe(issues.drop(columns="geometry"), hide_index=True, width="stretch")
 with right:
-    st.dataframe(issues.drop(columns="geometry"), hide_index=True, width="stretch", height=420)
     buf = io.BytesIO()
     issues.drop(columns="geometry").to_csv(buf, index=False)
     st.download_button("Download QA report (CSV)", buf.getvalue(), "qa_report.csv", "text/csv")

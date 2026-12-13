@@ -1,10 +1,9 @@
 import pandas as pd
 import streamlit as st
 from pyproj import Transformer
-from streamlit_folium import st_folium
 
 import mauza_geocoder as mg
-from gisapp.common import add_highlight, add_parcels, base_map, page_header, parcels, status, table
+from gisapp.common import SKY, add_highlight, add_parcels, base_map, page_header, parcels, show_map, status, table
 
 page_header("Geocoding rural addresses", "Project 08", "RapidFuzz, GeoPandas")
 status("tested", "Tested: 9 messy address patterns resolve correctly; nonsense stays unmatched; reverse geocoding by point.")
@@ -28,8 +27,8 @@ m = base_map()
 add_parcels(m, truth)
 sel = st.session_state.get("rev")
 if sel is not None:
-    add_highlight(m, truth[truth.khasra_no == sel["khasra_no"]], "#22d3ee", "Found", fields=["khasra_no"], fill_opacity=.3)
-out = st_folium(m, height=480, use_container_width=True, returned_objects=["last_clicked"], key="rev-map")
+    add_highlight(m, truth[truth.khasra_no == sel["khasra_no"]], SKY, "Found", fields=["khasra_no"], fill_opacity=.3)
+out = show_map(m, "reverse_geocode", returned=["last_clicked"])
 if out and out.get("last_clicked"):
     lat, lng = out["last_clicked"]["lat"], out["last_clicked"]["lng"]
     e, n = Transformer.from_crs(4326, 32643, always_xy=True).transform(lng, lat)

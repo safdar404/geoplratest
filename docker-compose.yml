@@ -1,5 +1,5 @@
 # The whole stack:  docker compose up --build
-#   http://localhost:8501/            PLRA GeoStack: Streamlit app with every project (live PostGIS + MapServer pages)
+#   http://localhost:8501/            Test-GeoStack: Streamlit app with every project (live PostGIS + MapServer pages)
 #   http://localhost:8000/            LRMIS parcel platform (flagship B) + API docs at /docs
 #   http://localhost:8081/?map=PLRA&SERVICE=WMS&REQUEST=GetCapabilities   MapServer WMS/WFS (project 13)
 #   http://localhost:8082/api/v1/health   C#/.NET parcel API (project 15)

@@ -42,8 +42,8 @@ jobs:
           docker compose -f projects/13_ogc_services_mapserver_geoserver/geoserver/docker-compose.yml config -q
       - name: Build the Streamlit image and check it serves
         run: |
-          docker build -f docker/streamlit.Dockerfile -t plra-geostack .
-          docker run -d --name app -p 8501:8501 plra-geostack
+          docker build -f docker/streamlit.Dockerfile -t test-geostack .
+          docker run -d --name app -p 8501:8501 test-geostack
           for i in $(seq 1 30); do curl -fs http://localhost:8501/_stcore/health && break; sleep 2; done
           curl -fs http://localhost:8501/_stcore/health
           docker logs app | tail -20

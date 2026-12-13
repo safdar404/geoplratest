@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+out/
+.pytest_cache/
+bin/
+obj/
+node_modules/
+.env

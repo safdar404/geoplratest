@@ -1,0 +1,34 @@
+[
+  {
+    "error": "overlap",
+    "khasra_no": "41//14"
+  },
+  {
+    "error": "gap",
+    "khasra_no": "42//14"
+  },
+  {
+    "error": "invalid_geometry",
+    "khasra_no": "51//19"
+  },
+  {
+    "error": "area_mismatch",
+    "khasra_no": "41//4"
+  },
+  {
+    "error": "area_mismatch",
+    "khasra_no": "42//4"
+  },
+  {
+    "error": "area_mismatch",
+    "khasra_no": "51//11/2"
+  },
+  {
+    "error": "no_record_link",
+    "khasra_no": "42//23/2"
+  },
+  {
+    "error": "duplicate_id",
+    "khasra_no": "41//20"
+  }
+]

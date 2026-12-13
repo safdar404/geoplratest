@@ -1,0 +1,274 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+<Document id="root_doc">
+<Schema name="murabba_51" id="murabba_51">
+	<SimpleField name="khasra_no" type="string"></SimpleField>
+	<SimpleField name="khewat_no" type="string"></SimpleField>
+</Schema>
+<Folder><name>murabba_51</name>
+  <Placemark id="murabba_51.1">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//1</SimpleData>
+		<SimpleData name="khewat_no">35</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.2750107241022,31.5667381844293 74.2757091366783,31.5667515630438 74.2757131213982,31.5672866500427 74.2750065116151,31.5672826442216 74.2750107241022,31.5667381844293</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.2">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//2</SimpleData>
+		<SimpleData name="khewat_no">35</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.2757091366783,31.5667515630438 74.2764358339374,31.5667363714359 74.2764197313221,31.5672906519583 74.2757131213982,31.5672866500427 74.2757091366783,31.5667515630438</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.3">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//3/1</SimpleData>
+		<SimpleData name="khewat_no">39</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.2764358339374,31.5667363714359 74.2767716785269,31.5667488850641 74.2767619680047,31.5672925888263 74.2764197313221,31.5672906519583 74.2764358339374,31.5667363714359</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.4">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//3/2</SimpleData>
+		<SimpleData name="khewat_no">40</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.2767716785269,31.5667488850641 74.2771292464427,31.5667622071344 74.2771263413866,31.5672946499685 74.2767619680047,31.5672925888263 74.2767716785269,31.5667488850641</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.5">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//4</SimpleData>
+		<SimpleData name="khewat_no">35</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.2771292464427,31.5667622071344 74.2778491413451,31.5667534567297 74.2778329515916,31.5672986440731 74.2771263413866,31.5672946499685 74.2771292464427,31.5667622071344</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.6">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//5</SimpleData>
+		<SimpleData name="khewat_no">41</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.2778491413451,31.5667534567297 74.2785437539001,31.5667581740564 74.278539561937,31.5673026342723 74.2778329515916,31.5672986440731 74.2778491413451,31.5667534567297</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.7">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//10</SimpleData>
+		<SimpleData name="khewat_no">41</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.2750149364753,31.5661937245902 74.275717199402,31.5661965312081 74.2757091366783,31.5667515630438 74.2750107241022,31.5667381844293 74.2750149364753,31.5661937245902</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.8">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//9</SimpleData>
+		<SimpleData name="khewat_no">41</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.275717199402,31.5661965312081 74.2764332600604,31.5661859267092 74.2764358339374,31.5667363714359 74.2757091366783,31.5667515630438 74.275717199402,31.5661965312081</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.9">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//8/1</SimpleData>
+		<SimpleData name="khewat_no">42</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.2764332600604,31.5661859267092 74.2767524412076,31.5661913589543 74.2767575861607,31.5667483599979 74.2764358339374,31.5667363714359 74.2764332600604,31.5661859267092</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.10">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//8/2</SimpleData>
+		<SimpleData name="khewat_no">42</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.2767524412076,31.5661913589543 74.2771211315497,31.5661976328194 74.2771292464427,31.5667622071344 74.2767575861607,31.5667483599979 74.2767524412076,31.5661913589543</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.11">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//7</SimpleData>
+		<SimpleData name="khewat_no">42</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.2771211315497,31.5661976328194 74.2778532813343,31.5662243617864 74.2778491413451,31.5667534567297 74.2771292464427,31.5667622071344 74.2771211315497,31.5661976328194</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.12">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//6</SimpleData>
+		<SimpleData name="khewat_no">42</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.2778532813343,31.5662243617864 74.2785479457497,31.5662137137937 74.2785437539001,31.5667581740564 74.2778491413451,31.5667534567297 74.2778532813343,31.5662243617864</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.13">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//11/1</SimpleData>
+		<SimpleData name="khewat_no">42</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.2750191487342,31.5656492647041 74.27534614131,31.565644846677 74.2753367973795,31.5661950113973 74.2750149364753,31.5661937245902 74.2750191487342,31.5656492647041</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.14">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//11/2</SimpleData>
+		<SimpleData name="khewat_no">42</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.27534614131,31.565644846677 74.2757326083184,31.5656396240059 74.275717199402,31.5661965312081 74.2753367973795,31.5661950113973 74.27534614131,31.565644846677</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.15">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//12/1</SimpleData>
+		<SimpleData name="khewat_no">44</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.2757326083184,31.5656396240059 74.2760410697035,31.5656441650832 74.2760264398442,31.566191952005 74.275717199402,31.5661965312081 74.2757326083184,31.5656396240059</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.16">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//12/2</SimpleData>
+		<SimpleData name="khewat_no">43</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.2760410697035,31.5656441650832 74.2764468651253,31.5656501379493 74.2764332600604,31.5661859267092 74.2760264398442,31.566191952005 74.2760410697035,31.5656441650832</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.17">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//13</SimpleData>
+		<SimpleData name="khewat_no">43</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.2764468651253,31.5656501379493 74.2771384671678,31.5656586878139 74.2771211315497,31.5661976328194 74.2764332600604,31.5661859267092 74.2764468651253,31.5656501379493</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.18">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//14</SimpleData>
+		<SimpleData name="khewat_no">45</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.2771384671678,31.5656586878139 74.2778495175818,31.5656633995925 74.2778532813343,31.5662243617864 74.2771211315497,31.5661976328194 74.2771384671678,31.5656586878139</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.19">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//15</SimpleData>
+		<SimpleData name="khewat_no">46</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.2778495175818,31.5656633995925 74.2785521374857,31.565669253484 74.2785479457497,31.5662137137937 74.2778532813343,31.5662243617864 74.2778495175818,31.5656633995925</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.20">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//20/1</SimpleData>
+		<SimpleData name="khewat_no">46</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.275023360879,31.565104804771 74.2754786565954,31.5650990346148 74.2754827290942,31.5656430009789 74.2750191487342,31.5656492647041 74.275023360879,31.565104804771</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.21">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//20/2</SimpleData>
+		<SimpleData name="khewat_no">47</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.2754786565954,31.5650990346148 74.2757240702301,31.5650959237103 74.2757326083184,31.5656396240059 74.2754827290942,31.5656430009789 74.2754786565954,31.5650990346148</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.22">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//19</SimpleData>
+		<SimpleData name="khewat_no">48</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.2757240702301,31.5650959237103 74.2764474734442,31.5651190986813 74.2757326083184,31.5656396240059 74.2764468651253,31.5656501379493 74.2757240702301,31.5650959237103</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.23">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//18/1</SimpleData>
+		<SimpleData name="khewat_no">48</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.2764474734442,31.5651190986813 74.2766913910352,31.5651237667556 74.2766907123288,31.5656531529144 74.2764468651253,31.5656501379493 74.2764474734442,31.5651190986813</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.24">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//18/2</SimpleData>
+		<SimpleData name="khewat_no">48</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.2766913910352,31.5651237667556 74.277139275143,31.5651323371111 74.2771384671678,31.5656586878139 74.2766907123288,31.5656531529144 74.2766913910352,31.5651237667556</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.25">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//17</SimpleData>
+		<SimpleData name="khewat_no">48</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.277139275143,31.5651323371111 74.2778421758888,31.5651084298057 74.2778495175818,31.5656633995925 74.2771384671678,31.5656586878139 74.277139275143,31.5651323371111</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.26">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//16</SimpleData>
+		<SimpleData name="khewat_no">48</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.2778421758888,31.5651084298057 74.2785563291082,31.5651247931274 74.2785521374857,31.565669253484 74.2778495175818,31.5656633995925 74.2778421758888,31.5651084298057</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.27">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//21</SimpleData>
+		<SimpleData name="khewat_no">48</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.2750275729098,31.5645603447911 74.2757341621701,31.5645643501878 74.2757240702301,31.5650959237103 74.275023360879,31.565104804771 74.2750275729098,31.5645603447911</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.28">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//22/1</SimpleData>
+		<SimpleData name="khewat_no">49</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.2757341621701,31.5645643501878 74.2761065099312,31.5645664593199 74.2761052782422,31.5651081366151 74.2757240702301,31.5650959237103 74.2757341621701,31.5645643501878</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.29">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//22/2</SimpleData>
+		<SimpleData name="khewat_no">48</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.2761065099312,31.5645664593199 74.2764407515711,31.5645683516794 74.2764474734442,31.5651190986813 74.2761052782422,31.5651081366151 74.2761065099312,31.5645664593199</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.30">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//23/1</SimpleData>
+		<SimpleData name="khewat_no">48</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.2764407515711,31.5645683516794 74.2768200136233,31.5645704978702 74.2768187981027,31.5651262048761 74.2764474734442,31.5651190986813 74.2764407515711,31.5645683516794</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.31">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//23/2</SimpleData>
+		<SimpleData name="khewat_no">50</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.2768200136233,31.5645704978702 74.2771473411127,31.5645723492659 74.277139275143,31.5651323371111 74.2768187981027,31.5651262048761 74.2768200136233,31.5645704978702</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.32">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//24</SimpleData>
+		<SimpleData name="khewat_no">48</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.2771473411127,31.5645723492659 74.2778539307948,31.5645763429474 74.2778421758888,31.5651084298057 74.277139275143,31.5651323371111 74.2771473411127,31.5645723492659</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+  <Placemark id="murabba_51.33">
+	<Style><LineStyle><color>ff0000ff</color></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>
+	<ExtendedData><SchemaData schemaUrl="#murabba_51">
+		<SimpleData name="khasra_no">51//25</SimpleData>
+		<SimpleData name="khewat_no">48</SimpleData>
+	</SchemaData></ExtendedData>
+      <Polygon><outerBoundaryIs><LinearRing><coordinates>74.2778539307948,31.5645763429474 74.2785605206171,31.5645803327238 74.2785563291082,31.5651247931274 74.2778421758888,31.5651084298057 74.2778539307948,31.5645763429474</coordinates></LinearRing></outerBoundaryIs></Polygon>
+  </Placemark>
+</Folder>
+</Document></kml>

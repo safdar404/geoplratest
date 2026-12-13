@@ -42,7 +42,8 @@ if st.button("Run ingest", type="primary") or "etl_out" in st.session_state:
         st.dataframe(merged.groupby("source_file").agg(features=("khasra_no", "count"),
                      record_area_known=("record_area_m2", "count")).reset_index(), hide_index=True, width="stretch")
         st.caption("The KML lost its record area and land use: the QA pipeline fills them from the register by khasra.")
-        st.markdown("**3. Stream-validate with Fiona** (one record in memory at a time)")
+        st.markdown("**3. Stream-validate with Fiona** (one record in memory at a time)" if sv.ENGINE == "fiona" else
+                    "**3. Validate** (Fiona is not installed on this Python, so the same checks run through pyogrio)")
         v = sv.validate(out / "merged.gpkg", out / "validated.gpkg")
         st.json(dict(v))
         st.download_button("Download merged GeoPackage", (out / "merged.gpkg").read_bytes(), "merged.gpkg")

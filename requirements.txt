@@ -4,7 +4,7 @@
 geopandas~=1.2
 shapely~=2.2
 pyogrio~=0.13
-fiona~=1.10
+fiona~=1.10; python_version < "3.14"     # no Python 3.14 wheel yet: project 04 then falls back to pyogrio
 rasterio~=1.5
 pyproj~=3.8
 pandas~=3.0

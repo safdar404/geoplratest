@@ -21,8 +21,14 @@ import re
 from collections import Counter
 from pathlib import Path
 
-import fiona
-from fiona.crs import CRS
+try:
+    import fiona
+    from fiona.crs import CRS
+    ENGINE = "fiona"
+except ImportError:            # e.g. Python 3.14, where Fiona has no wheel yet: same checks via pyogrio
+    fiona = None
+    from pyproj import CRS
+    ENGINE = "pyogrio"
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "mauza_421"
 KHASRA = re.compile(r"^\d{1,4}//\d{1,2}(/\d{1,2})?$")
@@ -60,8 +66,47 @@ def check(feature, envelope) -> list[str]:
     return reasons
 
 
+def _plain(v):
+    """numpy scalars and NaN to plain Python values, as Fiona would return them."""
+    if v is None:
+        return None
+    if hasattr(v, "item"):
+        v = v.item()
+    return None if isinstance(v, float) and v != v else v
+
+
+def _validate_pyogrio(src: Path, out: Path, layer: str | None) -> Counter:
+    import geopandas as gpd
+    from shapely.geometry import mapping
+    gdf = gpd.read_file(src, layer=layer, engine="pyogrio")
+    env = _envelope(gdf.crs)
+    stats, ok, bad = Counter(), [], []
+    cols = [c for c in gdf.columns if c != "geometry"]
+    for row in gdf.itertuples(index=False):
+        props = {c: _plain(getattr(row, c)) for c in cols}
+        feat = {"properties": props, "geometry": mapping(row.geometry) if row.geometry is not None else None}
+        reasons = check(feat, env)
+        stats["read"] += 1
+        if reasons:
+            bad.append(dict(props, reason="; ".join(reasons), geometry=row.geometry))
+            stats["rejected"] += 1
+            for r in reasons:
+                stats[r] += 1
+        else:
+            ok.append(dict(props, geometry=row.geometry))
+            stats["valid"] += 1
+    if out.exists():
+        out.unlink()
+    gpd.GeoDataFrame(ok, columns=cols + ["geometry"], geometry="geometry", crs=gdf.crs).to_file(out, layer="valid", engine="pyogrio")
+    gpd.GeoDataFrame(bad, columns=cols + ["reason", "geometry"], geometry="geometry", crs=gdf.crs).to_file(
+        out, layer="rejected", engine="pyogrio")
+    return stats
+
+
 def validate(src: Path, out: Path, layer: str | None = None) -> Counter:
     out.parent.mkdir(parents=True, exist_ok=True)
+    if fiona is None:
+        return _validate_pyogrio(src, out, layer)
     stats = Counter()
     with fiona.open(src, layer=layer) as inp:
         env = _envelope(inp.crs)
@@ -87,9 +132,16 @@ def validate(src: Path, out: Path, layer: str | None = None) -> Counter:
 def write_urdu_owners(path: Path) -> None:
     """A shapefile with Urdu owner names; encoding='utf-8' writes the .cpg file
     so ArcGIS and QGIS read the names correctly instead of as '????'."""
-    schema = {"geometry": "Point", "properties": {"khasra_no": "str", "owner_ur": "str", "owner_en": "str"}}
     rows = [("41//8", "محمد اسلم ولد غلام رسول", "Muhammad Aslam s/o Ghulam Rasool"),
             ("41//9", "نسیم بی بی زوجہ نور دین", "Naseem Bibi w/o Noor Din")]
+    if fiona is None:
+        import geopandas as gpd
+        from shapely.geometry import Point
+        gpd.GeoDataFrame({"khasra_no": [r[0] for r in rows], "owner_ur": [r[1] for r in rows], "owner_en": [r[2] for r in rows]},
+                         geometry=[Point(431300.0 + i * 70, 3492900.0) for i in range(len(rows))], crs=32643
+                         ).to_file(path, engine="pyogrio", encoding="UTF-8")
+        return
+    schema = {"geometry": "Point", "properties": {"khasra_no": "str", "owner_ur": "str", "owner_en": "str"}}
     with fiona.open(path, "w", driver="ESRI Shapefile", crs=CRS.from_epsg(32643), schema=schema, encoding="utf-8") as dst:
         for i, (k, ur, en) in enumerate(rows):
             dst.write({"geometry": {"type": "Point", "coordinates": (431300.0 + i * 70, 3492900.0)},

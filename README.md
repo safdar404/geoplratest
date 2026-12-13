@@ -12,6 +12,8 @@ Working projects for every tool and library in the job description of **Assistan
 
 ## The whole portfolio in one app: Streamlit + Docker
 
+Every map opens **fitted to its data** and has a **header bar**: the Test-GeoStack logo and map title, a basemap switch (Esri World Imagery satellite, dark, streets, topographic, light), layer chips, **Ortho** and **Vectors** transparency sliders to see the satellite image underneath, ⤢ Fit, 📷 PNG and ⬇ GeoJSON. Every finished task (QA run, taqseem, girdawari check, access analysis, geocoding, ETL, intiqal, pipeline run) ends with a panel to **📄 Generate report** (stand-alone HTML with the interactive map; print to PDF), **🗜 Download all** (ZIP: report, map, CSV tables, GeoJSON layers) and **🔗 Share** (a link that reopens the page with the same inputs, plus WhatsApp, e-mail, LinkedIn and X).
+
 `streamlit_app.py` puts every project on one site: maps over the orthophoto, the QA tools, a live intiqal workflow against PostGIS, live WMS/WFS from MapServer, the four web map libraries and the code of the licensed-software projects.
 
 | Way to run | Command | What works |

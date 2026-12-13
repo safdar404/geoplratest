@@ -1,14 +1,14 @@
-import io
 import json
 import tempfile
-import zipfile
 from pathlib import Path
 
+import geopandas as gpd
 import pandas as pd
 import streamlit as st
 
 import pipeline as flagship
-from gisapp.common import page_header, status
+from gisapp.common import add_parcels, base_map, page_header, show_map, status
+from gisapp.share import task_actions
 
 page_header("Flagship A: cadastral QA pipeline", "Flagship", "GDAL/OGR or pyogrio, Fiona, GeoPandas, Shapely, Rasterio")
 status("tested", "Tested end to end: 8 issues found, topology fixed automatically, 4 left for a person (record or register problems).")
@@ -30,11 +30,22 @@ if "pipe" in st.session_state:
     c.metric("Girdawari flags", summary["girdawari_flags"])
     st.dataframe(pd.DataFrame({"before": summary["before"], "after": summary["after"]}).fillna(0).astype(int),
                  width="stretch")
-    st.iframe(out / "qa_report.html", height=900)
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-        for f in ("qa_report.html", "mauza_421_clean.gpkg", "summary.json"):
-            z.write(out / f, f)
-    st.download_button("Download report, clean GeoPackage and summary (zip)", buf.getvalue(), "cadastral_qa_run.zip")
+    clean = gpd.read_file(out / "mauza_421_clean.gpkg")
+    m = base_map()
+    add_parcels(m, clean, colour_by="land_use", fields=("khasra_no", "khewat_no", "land_use"), name="Clean parcels")
+    m._gs_title = "Pipeline output: clean parcels"
+    show_map(m, "pipeline_clean")
+    with st.expander("Pipeline's own QA report", expanded=False):
+        st.iframe(out / "qa_report.html", height=900)
+    before, after = sum(summary["before"].values()), sum(summary["after"].values())
+    task_actions("Cadastral QA pipeline run",
+                 {"issues before": before, "issues after auto-fix": after, "fixed automatically": before - after,
+                  "girdawari flags": summary["girdawari_flags"]},
+                 tables={"Issues before and after": pd.DataFrame({"before": summary["before"], "after": summary["after"]})
+                         .fillna(0).astype(int).rename_axis("rule").reset_index()},
+                 geo={"clean_parcels": clean}, map_key="pipeline_clean",
+                 extra={"pipeline_qa_report.html": (out / "qa_report.html").read_bytes(),
+                        "mauza_421_clean.gpkg": (out / "mauza_421_clean.gpkg").read_bytes()},
+                 notes="Ingest, enrich from the register, validate, QA, auto-fix topology, QA again, girdawari check.")
     with st.expander("summary.json"):
         st.json(json.loads((out / "summary.json").read_text()))

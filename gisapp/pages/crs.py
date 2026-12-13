@@ -4,6 +4,7 @@ import streamlit as st
 
 import gnss_transform as gt
 from gisapp.common import DATA, page_header, parcels, status
+from gisapp.share import qp, task_actions
 
 page_header("GNSS survey and coordinate systems", "Project 06", "PyProj")
 status("tested", "Tested: RTK corners land within 10 cm of the map; UTM vs geodesic area under 0.2%; Web Mercator inflation shown.")
@@ -11,8 +12,8 @@ status("tested", "Tested: RTK corners land within 10 cm of the map; UTM vs geode
 t1, t2, t3, t4 = st.tabs(["Point converter", "RTK survey accuracy", "Projection distortion", "Legacy datum"])
 with t1:
     c1, c2 = st.columns(2)
-    lat = c1.number_input("Latitude", 23.0, 37.0, 31.5204, format="%.6f")
-    lon = c2.number_input("Longitude", 60.0, 78.0, 74.3587, format="%.6f")
+    lat = c1.number_input("Latitude", 23.0, 37.0, min(37.0, max(23.0, qp("lat", 31.5204))), format="%.6f")
+    lon = c2.number_input("Longitude", 60.0, 78.0, min(78.0, max(60.0, qp("lon", 74.3587))), format="%.6f")
     epsg = gt.utm_zone_for(lon, lat)
     e, n = gt.Transformer.from_crs(4326, epsg, always_xy=True).transform(lon, lat)
     st.metric(f"WGS 84 / UTM zone {epsg - 32600}N (EPSG:{epsg})", f"E {e:,.2f}  N {n:,.2f}")
@@ -30,6 +31,11 @@ with t2:
     b.metric("Mean residual", f"{res.residual_m.mean() * 100:.1f} cm")
     c.metric("Max residual", f"{res.residual_m.max() * 100:.1f} cm")
     st.dataframe(res, hide_index=True, width="stretch")
+    task_actions("RTK survey accuracy check",
+                 {"points": len(res), "mean residual cm": round(float(res.residual_m.mean()) * 100, 1),
+                  "max residual cm": round(float(res.residual_m.max()) * 100, 1), "your point UTM": f"E {e:,.2f} N {n:,.2f}"},
+                 tables={"Residuals per corner": res}, params={"lat": lat, "lon": lon},
+                 notes="GNSS corners (WGS 84) transformed to UTM 43N with PyProj and compared with the nearest parcel vertex.")
 
 with t3:
     lat3 = st.slider("Latitude", 24.0, 34.0, 31.52, .01)

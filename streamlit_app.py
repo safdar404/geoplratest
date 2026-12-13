@@ -8,8 +8,10 @@ import streamlit as st
 
 import gisapp.common  # noqa: F401  puts every project folder on the import path before any page runs
 
-st.set_page_config(page_title="Test-GeoStack · Muhammad Safdar", page_icon="🛰️", layout="wide",
+ASSETS = "gisapp/assets/"
+st.set_page_config(page_title="Test-GeoStack · Muhammad Safdar", page_icon=ASSETS + "icon.png", layout="wide",
                    initial_sidebar_state="expanded")
+st.logo(ASSETS + "logo.svg", icon_image=ASSETS + "icon.svg", size="large", link="https://github.com/safdar404/geoplratest")
 
 # Signature look: navy surfaces, teal -> sky -> violet -> pink gradient, Instrument Serif headings
 st.markdown("""<style>
@@ -26,6 +28,8 @@ h2,h3{color:#e7ecf3}
 .stButton>button:hover,.stDownloadButton>button:hover{filter:brightness(1.08);box-shadow:0 0 0 2px #a78bfa66}
 [data-baseweb="tab-list"] button[aria-selected="true"]{color:#5eead4}
 iframe{border-radius:14px}
+[data-testid="stSidebarHeader"] img,[data-testid="stLogo"]{height:3.1rem!important;max-width:100%}
+.gs-by{color:#98a3b6;font-size:.78rem;margin:-6px 0 4px}.gs-by b{color:#5eead4;font-weight:600}
 .gs-brand{display:flex;gap:10px;align-items:center;margin:-8px 0 6px}
 .gs-brand .mono{width:40px;height:40px;border-radius:11px;background:#0a0e17;border:1px solid #5eead4;display:grid;place-items:center;
    font:italic 22px 'Instrument Serif',Georgia,serif;color:#5eead4}
@@ -35,9 +39,7 @@ iframe{border-radius:14px}
 </style>""", unsafe_allow_html=True)
 
 with st.sidebar:
-    st.markdown("""<div class="gs-brand"><div class="mono">MS</div>
-      <div><b>Test-GeoStack</b><small>Muhammad Safdar · GIS developer portfolio</small></div></div>""",
-                unsafe_allow_html=True)
+    st.markdown("""<div class="gs-by">by <b>Muhammad Safdar</b> · GIS developer portfolio</div>""", unsafe_allow_html=True)
     st.slider("Map height (px)", 500, 1300, 760, 20, key="map_height", help="Every map on every page")
 
 P = "gisapp/pages/"

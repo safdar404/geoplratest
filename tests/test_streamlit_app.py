@@ -76,3 +76,42 @@ def test_services_live():
     at = page("services")
     assert at.success and "Live" in at.success[0].value
     assert len(at.dataframe[0].value) >= 1          # WFS filtered by khewat
+
+
+def test_share_link_reopens_same_inputs():
+    at = AppTest.from_file("../streamlit_app.py", default_timeout=300)
+    at.query_params["dataset"] = "parcel_truth"
+    at.query_params["tol"] = "10"
+    at.run()
+    at.switch_page("gisapp/pages/qa.py")
+    at.query_params["dataset"] = "parcel_truth"
+    at.query_params["tol"] = "10"
+    at.run()
+    assert not at.exception
+    assert at.radio[0].value == "parcel_truth"
+    assert [s for s in at.slider if s.label.startswith("Area tolerance")][0].value == 10
+    assert all(m.value == "0" for m in at.metric)
+
+
+def test_task_panel_on_every_task_page():
+    for name in ("home", "qa", "mutation", "crops", "network", "geocoder", "crs"):
+        at = page(name)
+        labels = [b.label for b in at.get("download_button")]
+        assert "📄 Generate report" in labels and "🗜 Download all" in labels, name
+
+
+def test_report_and_zip_contents():
+    import io
+    import zipfile
+
+    import geopandas as gpd
+    import pandas as pd
+    from shapely.geometry import box
+
+    from gisapp.share import build_report, build_zip
+    df = pd.DataFrame({"khasra_no": ["41//8"], "area_m2": [4087.04]})
+    g = gpd.GeoDataFrame(df, geometry=[box(431200, 3492400, 431260, 3492460)], crs=32643)
+    rep = build_report("Demo task", {"parcels": 1}, {"Table": df}, "<html>map</html>", "https://x/qa?dataset=parcel")
+    assert "Muhammad Safdar" in rep and "41//8" in rep and "srcdoc" in rep and "window.print" in rep
+    z = zipfile.ZipFile(io.BytesIO(build_zip("Demo task", {"parcels": 1}, {"Table": df}, {"parcels": g}, "<html/>", rep, "https://x")))
+    assert {"report.html", "map.html", "summary.json", "tables/table.csv", "layers/parcels.geojson", "README.txt"} <= set(z.namelist())

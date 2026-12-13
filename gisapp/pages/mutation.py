@@ -3,7 +3,8 @@ import pandas as pd
 import streamlit as st
 
 import mutation_engine as me
-from gisapp.common import AMBER, GREEN, PINK, SKY, add_highlight, add_parcels, base_map, kanal_marla, map_height, page_header, parcels, show_map, status
+from gisapp.share import qp, task_actions
+from gisapp.common import AMBER, GREEN, PINK, SKY, add_highlight, add_parcels, base_map, fit_to, kanal_marla, map_height, page_header, parcels, show_map, status
 
 page_header("Mutation (intiqal) geometry engine", "Project 02", "Shapely 2")
 status("tested", "Tested: exact-area splits (0.01 m²), merge, repair, snapping and mutation checks; 10 unit tests.")
@@ -14,14 +15,16 @@ tab1, tab2 = st.tabs(["Taqseem (partition)", "Repair and snap the contractor's e
 with tab1:
     c1, c2 = st.columns([1, 3])
     with c1:
-        khasra = st.selectbox("Khasra to partition", sorted(truth.khasra_no), index=sorted(truth.khasra_no).index("41//8"))
-        n = st.radio("Number of parts", [2, 3], horizontal=True)
+        opts = sorted(truth.khasra_no)
+        khasra = st.selectbox("Khasra to partition", opts, index=opts.index(qp("k", "41//8")) if qp("k", "41//8") in opts else opts.index("41//8"))
+        n = st.radio("Number of parts", [2, 3], horizontal=True, index=1 if qp("parts", 2) == 3 else 0)
+        s2 = None
         if n == 2:
-            s1 = st.slider("Part 1 share (%)", 5, 95, 40)
+            s1 = st.slider("Part 1 share (%)", 5, 95, min(95, max(5, qp("s1", 40))))
             shares = [s1 / 100, 1 - s1 / 100]
         else:
-            s1 = st.slider("Part 1 share (%)", 5, 80, 30)
-            s2 = st.slider("Part 2 share (%)", 5, 95 - s1, min(40, 95 - s1))
+            s1 = st.slider("Part 1 share (%)", 5, 80, min(80, max(5, qp("s1", 30))))
+            s2 = st.slider("Part 2 share (%)", 5, 95 - s1, min(95 - s1, max(5, qp("s2", min(40, 95 - s1)))))
             shares = [s1 / 100, s2 / 100, 1 - (s1 + s2) / 100]
     parent = truth[truth.khasra_no == khasra].geometry.iloc[0]
     neighbours = [g for k, g in zip(truth.khasra_no, truth.geometry) if k != khasra and g.distance(parent) < 1]
@@ -41,10 +44,21 @@ with tab1:
         for k, name, col in zip(kids, names, colours):
             add_highlight(m, gpd.GeoDataFrame({"khasra": [name], "area_m2": [round(k.area, 1)]}, geometry=[k], crs=truth.crs),
                           col, name, fields=["khasra", "area_m2"], fill_opacity=.45)
-        b = gpd.GeoSeries([parent], crs=truth.crs).to_crs(4326).total_bounds
-        m.fit_bounds([[b[1], b[0]], [b[3], b[2]]], padding=(60, 60))
+        fit_to(m, gpd.GeoDataFrame(geometry=[parent], crs=truth.crs), pad=.35)
         m._gs_legend = dict(zip(names, colours))
-        show_map(m, f"split_{khasra.replace('/', '_')}_{n}_{round(shares[0] * 100)}")
+        m._gs_title = f"Taqseem of khasra {khasra}"
+        mkey = f"split_{khasra.replace('/', '_')}_{n}_{round(shares[0] * 100)}"
+        show_map(m, mkey)
+    kids_gdf = gpd.GeoDataFrame({"khasra_no": names, "share": shares, "area_m2": [round(k.area, 2) for k in kids],
+                                 "area": [kanal_marla(k.area) for k in kids]}, geometry=kids, crs=truth.crs)
+    task_actions(f"Taqseem (partition) of khasra {khasra} into {n}",
+                 {"parent area m²": round(parent.area, 2), "new khasras": ", ".join(names),
+                  "checks passed": f"{sum(c.passed for c in checks)} of {len(checks)}",
+                  "area difference m²": round(abs(sum(k.area for k in kids) - parent.area), 4)},
+                 tables={"New khasras": kids_gdf.drop(columns="geometry"),
+                         "Mutation checks": pd.DataFrame([{"check": c.name, "passed": c.passed, "detail": c.detail} for c in checks])},
+                 geo={"new_khasras": kids_gdf, "parent": truth[truth.khasra_no == khasra]}, map_key=mkey,
+                 params={"k": khasra, "parts": n, "s1": s1, "s2": s2})
 
 with tab2:
     delivered = parcels("parcel")
@@ -69,4 +83,5 @@ with tab2:
             add_parcels(m, data)
             changed = data[data.khasra_no.isin(["41//14", "42//14", "51//19"])]
             add_highlight(m, changed, PINK if title == "Before" else GREEN, "Changed", fields=["khasra_no"], fill_opacity=.3)
+            m._gs_title = f"{title}: {int((~data.is_valid).sum())} invalid"
             show_map(m, f"fix_{title.lower()}", height=int(map_height() * .85), downloads=False)

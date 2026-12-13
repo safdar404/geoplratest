@@ -4,6 +4,7 @@ import pandas as pd
 import streamlit as st
 
 from gisapp.common import ROOT, database_ok, page_header, pg_dsn, status
+from gisapp.share import task_actions
 
 page_header("LRMIS spatial database", "Project 10", "PostgreSQL 16, PostGIS 3, PL/pgSQL, psycopg 3")
 dsn = pg_dsn()
@@ -85,7 +86,18 @@ with t2:
                 steps.append(("approve_intiqal", f"approved by {who}: new khasras {new}"))
         except psycopg.Error as e:
             steps.append(("REFUSED by the database", str(e).splitlines()[0]))
-        st.table(pd.DataFrame(steps, columns=["step", "result"]))
+        st.session_state["intiqal_run"] = {"khasra": khasra, "share": share, "officer": officer, "steps": steps}
+    run = st.session_state.get("intiqal_run")
+    if run:
+        st.table(pd.DataFrame(run["steps"], columns=["step", "result"]))
+        refused = run["steps"][-1][0].startswith("REFUSED")
+        task_actions(f"Intiqal (taqseem) of khasra {run['khasra']}",
+                     {"khasra": run["khasra"], "part 1 share": f"{run['share']:.0%}", "approver": run["officer"].split(" ")[0],
+                      "result": "refused by the database" if refused else "approved"},
+                     tables={"Workflow steps": pd.DataFrame(run["steps"], columns=["step", "result"]),
+                             "Parcel history": q("SELECT * FROM lrmis.parcel_history(421, %s)", (run["khasra"],))},
+                     notes="open_intiqal → draft_split → run_mutation_qa → approve_intiqal, each one transaction in PostGIS "
+                           "with row locks, four-eyes approval and an audit trail.", key="intiqal")
 
 with t3:
     prefix = st.text_input("Killa (shows every version)", "41//8")

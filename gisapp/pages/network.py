@@ -2,7 +2,8 @@ import folium
 import streamlit as st
 
 import access_analysis as aa
-from gisapp.common import AMBER, SKY, add_highlight, add_parcels, base_map, layer, page_header, parcels, show_map, status
+from gisapp.share import qp, task_actions
+from gisapp.common import AMBER, SKY, add_highlight, add_parcels, base_map, fit_to, layer, page_header, parcels, show_map, status
 
 page_header("Access to land-record services", "Project 07", "NetworkX, GeoPandas")
 status("tested", "Tested: noded, connected road graph; fastest-route logic; closest facility for every parcel; isochrones.")
@@ -10,8 +11,10 @@ status("tested", "Tested: noded, connected road graph; fastest-route logic; clos
 roads, fac, truth = layer("road"), layer("facility"), parcels("parcel_truth")
 G = aa.build_graph(roads)
 c1, c2 = st.columns(2)
-kind = c1.selectbox("Facility", sorted(fac["type"].unique()), format_func=lambda t: fac[fac["type"] == t].name.iloc[0])
-minutes = c2.slider("Service area (minutes by road)", 1.0, 10.0, 5.0, .5)
+kinds = sorted(fac["type"].unique())
+kind = c1.selectbox("Facility", kinds, index=kinds.index(qp("facility", kinds[0])) if qp("facility", kinds[0]) in kinds else 0,
+                    format_func=lambda t: fac[fac["type"] == t].name.iloc[0])
+minutes = c2.slider("Service area (minutes by road)", 1.0, 10.0, min(10.0, max(1.0, qp("minutes", 5.0))), .5)
 target = fac[fac["type"] == kind]
 cf = aa.closest_facility(G, truth, target)
 sa = aa.service_area(G, target.geometry.iloc[0], minutes)
@@ -45,7 +48,18 @@ for g, name in zip(fac.to_crs(4326).geometry, fac.name):
     folium.CircleMarker([g.y, g.x], radius=11 if chosen else 7, tooltip=name, popup=name, color="#ffffff", weight=2,
                         fill=True, fill_color=AMBER if chosen else "#98a3b6", fill_opacity=1).add_to(m)
 b = roads.to_crs(4326).total_bounds
-m.fit_bounds([[b[1], b[0]], [b[3], b[2]]])
+fit_to(m, roads, pad=.02)
+m._gs_title = f"Access to {target.name.iloc[0]}"
 m._gs_legend = {f"{lo:.1f} min (closest)": colour(lo), f"{(lo + hi) / 2:.1f} min": colour((lo + hi) / 2), f"{hi:.1f} min (farthest)": colour(hi), f"roads within {minutes:g} min": SKY, "selected facility": AMBER}
-show_map(m, f"access_{kind}_{minutes:g}".replace(".", "_"))
+mkey = f"access_{kind}_{minutes:g}".replace(".", "_")
+show_map(m, mkey)
 st.caption("Parcel colour: teal = closest, violet = middle, pink = farthest by travel time. Sky-blue lines: roads reachable within the time limit.")
+task_actions(f"Access to {target.name.iloc[0]} by road",
+             {"parcels": len(cf), "median minutes": round(float(cf.minutes.median()), 1),
+              "worst parcel": f"{cf.loc[cf.minutes.idxmax(), 'khasra_no']} ({cf.minutes.max():.1f} min)",
+              f"road km within {minutes:g} min": round(float(sa.length.sum()) / 1000, 2)},
+             tables={"Travel time per parcel": cf.sort_values("minutes", ascending=False)},
+             geo={"travel_time_per_parcel": cf, "service_area": sa, "facilities": fac}, map_key=mkey,
+             params={"facility": kind, "minutes": minutes},
+             notes="Road graph built with NetworkX from the road layer (noded at intersections); travel time from length "
+                   "and road speed; parcels connect to the nearest road node.")

@@ -3,6 +3,7 @@ import json
 import pandas as pd
 import streamlit as st
 
+from gisapp.share import task_actions
 from gisapp.common import ACRE, DATA, add_highlight, add_parcels, base_map, database_ok, have_mapserver, layer, parcels, pg_dsn, show_map, table
 
 st.title("Test-GeoStack")
@@ -24,6 +25,7 @@ c[4].metric("Planted errors", len(key))
 m = base_map()
 add_parcels(m, p, colour_by="land_use", fields=("khasra_no", "khewat_no", "land_use", "crop"))
 add_highlight(m, layer("road"), "#e7ecf3", "Roads", fields=["name"], fill_opacity=0)
+m._gs_title = "Mauza 421 Nawan Kot: land use"
 show_map(m, "home_mauza")
 left, right = st.columns([3, 2])
 with left:
@@ -58,3 +60,10 @@ st.dataframe(pd.DataFrame([
 ], columns=["Skill group", "Tools in the ad", "Where in this app"]), hide_index=True, width="stretch")
 
 st.download_button("Download the demo parcels (GeoPackage)", (DATA / "parcels.gpkg").read_bytes(), "mauza_421_parcels.gpkg")
+
+task_actions("Mauza 421 overview",
+             {"parcels": len(p), "area acres": round(p.area.sum() / ACRE, 1), "khewats": len(table("khewat.csv")),
+              "owners": len(table("owner.csv")), "planted errors": len(key)},
+             tables={"Planted errors": pd.DataFrame(key), "Parcels": p.drop(columns="geometry")},
+             geo={"parcels": p, "roads": layer("road"), "facilities": layer("facility")}, map_key="home_mauza",
+             notes="Synthetic mauza used by every page: 4 murabbas × 25 killas in WGS 84 / UTM 43N.")

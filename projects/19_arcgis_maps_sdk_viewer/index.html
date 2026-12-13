@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cadastre viewer (ArcGIS Maps SDK for JavaScript)</title>
+<meta name="claude:search" content="An ArcGIS Maps SDK for JavaScript viewer of a synthetic Punjab village: GeoJSON parcels with a unique-value renderer, Arcade popups showing kanal and marla, labels, an orthophoto media layer, a legend, a feature table and crop statistics from client-side queries.">
+<!-- UNTESTED in this repo's CI: js.arcgis.com could not be reached there. Runs from GitHub Pages or a local server with internet. -->
+<link rel="stylesheet" href="https://js.arcgis.com/4.31/esri/themes/dark/main.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: enterprise GIS console; IDEA: the Esri workspace an authority runs; PICTURE: map over a feature table;
+   COLOUR and TYPE: Esri dark theme with the night palette; Red Hat; LAYOUT: header, map, stats rail, table below */
+:root{color-scheme:dark;--bg:#070b18;--panel:#0e1630;--ink:#eef3ff;--mute:#9aa9cc;--line:#24345f;--cyan:#22d3ee}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr) 34%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{padding:10px 16px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline}
+h1{font:800 20px/1.1 "Red Hat Display",sans-serif;margin:0}
+header p{margin:0;font-size:13px;color:var(--mute)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) 260px;min-height:0}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}#stats{display:none}}
+#view{min-height:0}
+#stats{border-left:1px solid var(--line);background:var(--panel);padding:12px;overflow:auto;font-size:14px}
+#stats h2{font:800 15px "Red Hat Display";margin:0 0 6px;color:var(--cyan)}
+#stats div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0}
+#table{border-top:1px solid var(--line)}
+</style>
+<script src="https://js.arcgis.com/4.31/"></script>
+</head>
+<body>
+<header><h1>Cadastre viewer</h1><p>ArcGIS Maps SDK for JavaScript 4.31 · synthetic mauza · by Muhammad Safdar</p></header>
+<div class="top"><div id="view"></div><aside id="stats"><h2>Area by crop (client-side query)</h2><p>Loading…</p></aside></div>
+<div id="table"></div>
+<script>
+require([
+  "esri/Map", "esri/views/MapView", "esri/layers/GeoJSONLayer", "esri/layers/MediaLayer",
+  "esri/layers/support/ImageElement", "esri/layers/support/ExtentAndCornersGeoreference", "esri/geometry/Extent",
+  "esri/widgets/Legend", "esri/widgets/Expand", "esri/widgets/FeatureTable", "esri/widgets/ScaleBar", "esri/rest/support/StatisticDefinition"
+], (Map, MapView, GeoJSONLayer, MediaLayer, ImageElement, ExtentAndCornersGeoreference, Extent,
+    Legend, Expand, FeatureTable, ScaleBar, StatisticDefinition) => {
+  const ASSETS = "../../data/mauza_421/web/";
+  const load = async (name, kind) => {
+    const e = window.EMBED && window.EMBED[name];
+    if (e) return kind === "json" ? URL.createObjectURL(new Blob([JSON.stringify(e)], {type: "application/geo+json"})) : e;
+    return kind === "json" ? ASSETS + name : ASSETS + name;
+  };
+  const fill = c => ({type: "simple-fill", color: c, outline: {color: "#ffe14d", width: 1}});
+  (async () => {
+    const [geojsonUrl, bounds] = await Promise.all([load("parcels.geojson", "json"), fetch(ASSETS + "ortho_3857.json").then(r => r.json()).catch(() => window.EMBED["ortho_3857.json"])]);
+    const orthoUrl = await load("ortho_3857.jpg", "img");
+    const extent = new Extent({xmin: bounds.west, ymin: bounds.south, xmax: bounds.east, ymax: bounds.north, spatialReference: {wkid: 4326}});
+
+    const parcels = new GeoJSONLayer({
+      url: geojsonUrl, title: "Cadastral parcels", outFields: ["*"],
+      renderer: {type: "unique-value", field: "land_use", legendOptions: {title: "Land use"}, defaultSymbol: fill([136, 136, 136, 0.15]),
+        uniqueValueInfos: [
+          {value: "cultivated", label: "Cultivated", symbol: fill([163, 230, 53, 0.15])},
+          {value: "orchard", label: "Orchard (bagh)", symbol: fill([16, 185, 129, 0.2])},
+          {value: "abadi", label: "Abadi", symbol: fill([251, 146, 60, 0.25])},
+          {value: "banjar", label: "Banjar", symbol: fill([253, 224, 71, 0.25])}]},
+      labelingInfo: [{labelExpressionInfo: {expression: "Split($feature.khasra_no, '//')[1]"}, maxScale: 0, minScale: 6000,
+        symbol: {type: "text", color: "white", haloColor: "black", haloSize: 1.5, font: {size: 9, weight: "bold"}}}],
+      popupTemplate: {
+        title: "Khasra {khasra_no}",
+        expressionInfos: [
+          {name: "km", title: "Area (kanal-marla)", expression: "var t = Round($feature.area_m2 / 25.292850, 0); return Floor(t / 20) + ' kanal ' + (t % 20) + ' marla'"},
+          {name: "diff", title: "Map vs record", expression: "Round(($feature.area_m2 - $feature.record_area_m2) / $feature.record_area_m2 * 100, 1) + ' %'"}],
+        content: [{type: "fields", fieldInfos: [
+          {fieldName: "khewat_no", label: "Khewat"}, {fieldName: "land_use", label: "Land use"}, {fieldName: "crop", label: "Crop"},
+          {fieldName: "expression/km"}, {fieldName: "expression/diff"},
+          {fieldName: "ndvi", label: "NDVI", format: {places: 2}}]}]}
+    });
+    const ortho = new MediaLayer({title: "Orthophoto 0.5 m (synthetic)",
+      source: [new ImageElement({image: orthoUrl, georeference: new ExtentAndCornersGeoreference({extent})})]});
+
+    const map = new Map({layers: [ortho, parcels]});
+    const view = new MapView({container: "view", map, extent, spatialReference: {wkid: 3857}, constraints: {snapToZoom: false}});
+    view.ui.add(new Expand({view, content: new Legend({view}), expanded: true}), "bottom-left");
+    view.ui.add(new ScaleBar({view, unit: "metric"}), "bottom-right");
+
+    // Feature table linked to the map: selecting a row highlights the parcel
+    new FeatureTable({view, layer: parcels, container: "table",
+      fieldConfigs: ["khasra_no", "khewat_no", "land_use", "crop", "area_m2", "record_area_m2", "ndvi"].map(n => ({name: n, label: n}))});
+
+    // Statistics with the query API (the same call works against a hosted feature service)
+    await parcels.load();
+    const q = parcels.createQuery();
+    q.groupByFieldsForStatistics = ["crop"];
+    q.outStatistics = [new StatisticDefinition({onStatisticField: "area_m2", outStatisticFieldName: "area", statisticType: "sum"}),
+                       new StatisticDefinition({onStatisticField: "khasra_no", outStatisticFieldName: "n", statisticType: "count"})];
+    q.orderByFields = ["area DESC"];
+    const res = await parcels.queryFeatures(q);
+    document.getElementById("stats").innerHTML = "<h2>Area by crop (client-side query)</h2>" + res.features.map(f =>
+      `<div><span>${f.attributes.crop}</span><b>${(f.attributes.area / 4046.86).toFixed(1)} ac · ${f.attributes.n}</b></div>`).join("");
+  })();
+});
+</script>
+</body>
+</html>

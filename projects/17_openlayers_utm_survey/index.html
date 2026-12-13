@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UTM survey and digitising (OpenLayers)</title>
+<meta name="claude:search" content="An OpenLayers web map working natively in WGS 84 / UTM zone 43N. Shows a synthetic orthophoto and cadastral parcels, reads coordinates in metres, and lets the user digitise a new parcel or line with snapping to existing vertices, reporting area in kanal and marla and length in metres and karam. Similar to a surveyor's web digitising tool.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@9.2.4/ol.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Mono:wght@500&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: precise surveyor's tool; IDEA: a total-station readout over the map; PICTURE: the map in native UTM;
+   COLOUR and TYPE: night palette, amber for digitised work, cyan readouts; Red Hat + Red Hat Mono for coordinates;
+   LAYOUT: toolbar band, map, readout panel on the right (below on phones) */
+:root{color-scheme:dark;--bg:#070b18;--panel:#0e1630;--panel2:#141f40;--ink:#eef3ff;--mute:#9aa9cc;--line:#24345f;--cyan:#22d3ee;--lime:#a3e635;--mag:#ff2e88;--amber:#fbbf24}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;display:grid;grid-template-rows:auto 1fr;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{padding:10px 16px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+h1{font:800 20px/1.1 "Red Hat Display",sans-serif;margin:0}
+header p{margin:0;font-size:13px;color:var(--mute);flex:1 1 260px}
+.tools{display:flex;flex-wrap:wrap;gap:6px}
+button,input{font:inherit;font-size:15px;color:inherit}
+button{min-height:42px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);cursor:pointer}
+button[aria-pressed=true]{background:var(--amber);color:#201400;border-color:var(--amber);font-weight:700}
+button:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:0}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}}
+#map{position:relative;min-height:300px;background:#0b1020}
+aside{border-left:1px solid var(--line);background:var(--panel);padding:12px;overflow:auto}
+aside h2{font:800 15px "Red Hat Display",sans-serif;margin:12px 0 4px;color:var(--cyan)}
+.mono{font:500 15px "Red Hat Mono",monospace;font-variant-numeric:tabular-nums}
+.big{font:800 26px "Red Hat Display",sans-serif;color:var(--amber)}
+.small{font-size:13px;color:var(--mute)}
+ol.log{padding-left:18px;margin:4px 0;font-size:14px}
+.ol-scale-line{background:rgba(7,11,24,.8)}
+.chk{display:flex;gap:6px;align-items:center;font-size:14px;margin:4px 0}
+.chk input{width:18px;height:18px;accent-color:var(--cyan)}
+</style>
+</head>
+<body>
+<header>
+  <h1>UTM survey and digitising</h1>
+  <p>OpenLayers in native EPSG:32643 (WGS 84 / UTM 43N) · synthetic data · by Muhammad Safdar</p>
+  <div class="tools" role="group" aria-label="Tools">
+    <button data-tool="identify" aria-pressed="true">Identify</button>
+    <button data-tool="Polygon" aria-pressed="false">Digitise parcel</button>
+    <button data-tool="LineString" aria-pressed="false">Measure line</button>
+    <button id="clear">Clear work</button>
+  </div>
+</header>
+<main>
+  <div id="map" role="application" aria-label="Map in UTM 43N"></div>
+  <aside>
+    <h2>Cursor (UTM 43N)</h2>
+    <div class="mono" id="xy">move over the map</div>
+    <h2>Result</h2>
+    <div id="out"><p class="small">Identify a parcel, or digitise. Vertices snap to existing parcel corners within 12 px, as in desktop GIS.</p></div>
+    <h2>Layers</h2>
+    <label class="chk"><input type="checkbox" id="lOrtho" checked> Orthophoto 0.5 m</label>
+    <label class="chk"><input type="checkbox" id="lParcel" checked> Parcels</label>
+    <label class="chk"><input type="checkbox" id="lWms"> MapServer WMS (project 13, local only)</label>
+    <h2>Digitised work</h2>
+    <ol class="log" id="log"></ol>
+  </aside>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/proj4@2.12.1/dist/proj4.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/ol@9.2.4/dist/ol.js"></script>
+<script>
+{
+const ASSETS = '../../data/mauza_421/web/';
+const WMS_URL = 'http://localhost:8080/cgi-bin/mapserv?map=PLRA';
+const load = async (name, kind) => {
+  const e = window.EMBED && window.EMBED[name];
+  if (e) return e;
+  const r = await fetch(ASSETS + name);
+  return kind === 'json' ? r.json() : URL.createObjectURL(await r.blob());
+};
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MARLA = 505.857 / 20;
+const km = m => { const t = Math.round(m / MARLA); return `${Math.floor(t / 20)} kanal ${t % 20} marla`; };
+
+proj4.defs('EPSG:32643', '+proj=utm +zone=43 +datum=WGS84 +units=m +no_defs');
+ol.proj.proj4.register(proj4);
+const UTM = ol.proj.get('EPSG:32643');
+
+(async () => {
+  const [fc, om, ortho] = await Promise.all([load('parcels.geojson', 'json'), load('ortho_32643.json', 'json'), load('ortho_32643.jpg', 'img')]);
+  const extent = om.extent;
+  UTM.setExtent([extent[0] - 5000, extent[1] - 5000, extent[2] + 5000, extent[3] + 5000]);
+
+  const orthoLayer = new ol.layer.Image({source: new ol.source.ImageStatic({url: ortho, imageExtent: extent, projection: UTM})});
+  const parcels = new ol.source.Vector({features: new ol.format.GeoJSON().readFeatures(fc, {dataProjection: 'EPSG:4326', featureProjection: UTM})});
+  const label = f => new ol.style.Text({text: f.get('khasra_no').split('//')[1], font: '700 11px "Red Hat Text"', fill: new ol.style.Fill({color: '#fff'}),
+                                        stroke: new ol.style.Stroke({color: '#000', width: 3})});
+  const parcelLayer = new ol.layer.Vector({source: parcels, style: (f, res) => new ol.style.Style({
+    stroke: new ol.style.Stroke({color: f.get('valid') ? '#ffe14d' : '#ff2e88', width: 1.4}),
+    fill: new ol.style.Fill({color: 'rgba(0,0,0,0.01)'}), text: res < 0.35 ? label(f) : undefined})});
+  const wms = new ol.layer.Image({visible: false, source: new ol.source.ImageWMS({url: WMS_URL, params: {LAYERS: 'parcel', VERSION: '1.3.0'}, projection: UTM})});
+  const work = new ol.source.Vector();
+  const workLayer = new ol.layer.Vector({source: work, style: new ol.style.Style({
+    stroke: new ol.style.Stroke({color: '#fbbf24', width: 3}), fill: new ol.style.Fill({color: 'rgba(251,191,36,.25)'}),
+    image: new ol.style.Circle({radius: 4, fill: new ol.style.Fill({color: '#fbbf24'})})})});
+  const sel = new ol.source.Vector();
+  const selLayer = new ol.layer.Vector({source: sel, style: new ol.style.Style({stroke: new ol.style.Stroke({color: '#22d3ee', width: 4})})});
+
+  const map = new ol.Map({
+    target: 'map', layers: [orthoLayer, wms, parcelLayer, selLayer, workLayer],
+    view: new ol.View({projection: UTM, maxZoom: 24}),
+    controls: ol.control.defaults.defaults({attribution: false}).extend([new ol.control.ScaleLine({units: 'metric', bar: true, steps: 4, text: false})]),
+  });
+  map.getView().fit(extent, {padding: [20, 20, 20, 20]});
+  map.on('pointermove', e => { const [x, y] = e.coordinate; $('#xy').textContent = `E ${x.toFixed(2)}  N ${y.toFixed(2)}`; });
+
+  $('#lOrtho').onchange = e => orthoLayer.setVisible(e.target.checked);
+  $('#lParcel').onchange = e => parcelLayer.setVisible(e.target.checked);
+  $('#lWms').onchange = e => wms.setVisible(e.target.checked);
+
+  let draw = null, snap = null, tool = 'identify';
+  function setTool(t) {
+    tool = t;
+    $$('[data-tool]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === t));
+    if (draw) { map.removeInteraction(draw); map.removeInteraction(snap); draw = snap = null; }
+    if (t === 'identify') return;
+    draw = new ol.interaction.Draw({source: work, type: t});
+    snap = new ol.interaction.Snap({source: parcels, pixelTolerance: 12});
+    map.addInteraction(draw); map.addInteraction(snap);
+    $('#out').innerHTML = `<p class="small">${t === 'Polygon' ? 'Click corners; double-click to finish the parcel.' : 'Click points; double-click to finish the line.'}</p>`;
+    draw.on('drawend', e => {
+      const g = e.feature.getGeometry();
+      let html;
+      if (t === 'Polygon') {
+        const a = g.getArea();                                   // planar area in UTM metres = true ground area here
+        const over = parcels.getFeatures().filter(f => f.get('valid') && ol.extent.intersects(f.getGeometry().getExtent(), g.getExtent()));
+        html = `<div class="big">${km(a)}</div><div class="mono">${a.toFixed(2)} m²</div>
+                <p class="small">${g.getCoordinates()[0].length - 1} vertices · touches ${over.length} existing parcel extents</p>`;
+        $('#log').insertAdjacentHTML('beforeend', `<li>Parcel ${km(a)} (${a.toFixed(1)} m²)</li>`);
+      } else {
+        const l = g.getLength();
+        html = `<div class="big">${l.toFixed(2)} m</div><div class="mono">${(l / 1.6764).toFixed(1)} karam · ${(l * 3.28084).toFixed(1)} ft</div>`;
+        $('#log').insertAdjacentHTML('beforeend', `<li>Line ${l.toFixed(1)} m</li>`);
+      }
+      $('#out').innerHTML = html;
+    });
+  }
+  $$('[data-tool]').forEach(b => b.onclick = () => setTool(b.dataset.tool));
+  $('#clear').onclick = () => { work.clear(); sel.clear(); $('#log').innerHTML = ''; };
+
+  map.on('singleclick', e => {
+    if (tool !== 'identify') return;
+    const f = parcels.getFeaturesAtCoordinate(e.coordinate)[0];
+    sel.clear();
+    if (!f) { $('#out').innerHTML = '<p class="small">No parcel here.</p>'; return; }
+    sel.addFeature(f.clone());
+    const g = f.getGeometry(), ring = g.getCoordinates()[0];
+    $('#out').innerHTML = `<div class="big">${esc(f.get('khasra_no'))}</div>
+      <div>${km(g.getArea())} · khewat ${f.get('khewat_no') > 0 ? f.get('khewat_no') : 'not linked'}</div>
+      ${f.get('valid') ? '' : '<p style="color:#ff2e88">Self-intersecting boundary: needs repair.</p>'}
+      <h2>Corners (UTM 43N)</h2><div class="mono small">${ring.slice(0, -1).map((c, i) => `${i + 1}: E ${c[0].toFixed(2)} N ${c[1].toFixed(2)}`).join('<br>')}</div>`;
+  });
+})().catch(err => { document.getElementById('out').textContent = 'Could not load the map data: ' + err.message; });
+}
+</script>
+</body>
+</html>

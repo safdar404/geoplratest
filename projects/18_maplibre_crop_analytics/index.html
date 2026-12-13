@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D crop analytics (MapLibre / Mapbox GL)</title>
+<meta name="claude:search" content="A MapLibre GL (Mapbox GL JS compatible) WebGL map of a synthetic Punjab village. Parcels are extruded in 3D by vegetation index and coloured by crop or by NDVI, with filters by crop, hover details and a 2D/3D switch over a 0.5 m orthophoto. Similar to a crop-monitoring analytics dashboard map.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: vivid analytics; IDEA: the crop map as a 3D bar chart on the land; PICTURE: extruded parcels over imagery;
+   COLOUR and TYPE: night palette, crop colours vivid, NDVI red-yellow-green; Red Hat; LAYOUT: full map, control card left */
+:root{color-scheme:dark;--bg:#070b18;--panel:#0e1630;--panel2:#141f40;--ink:#eef3ff;--mute:#9aa9cc;--line:#24345f;--cyan:#22d3ee;--lime:#a3e635}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;display:grid;grid-template-rows:auto 1fr;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{padding:10px 16px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline}
+h1{font:800 20px/1.1 "Red Hat Display",sans-serif;margin:0}
+header p{margin:0;font-size:13px;color:var(--mute)}
+main{position:relative}
+#map{position:absolute;inset:0;background:#0b1020}
+.card{position:absolute;z-index:2;left:12px;top:12px;width:min(300px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:rgba(14,22,48,.94);border:1px solid var(--line);border-radius:14px;padding:12px}
+.card h2{font:800 15px "Red Hat Display",sans-serif;margin:8px 0 6px;color:var(--cyan)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{min-height:40px;padding:6px 12px;border:0;background:none;color:inherit;font:inherit;font-size:15px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--lime);color:#132000;font-weight:700}
+button:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.crop{display:flex;align-items:center;gap:8px;font-size:14px;margin:3px 0}
+.crop input{width:18px;height:18px}
+.crop i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.crop b{margin-left:auto;font-weight:500;color:var(--mute);font-variant-numeric:tabular-nums}
+.ramp{height:10px;border-radius:5px;background:linear-gradient(90deg,#d73027,#fc8d59,#fee08b,#d9ef8b,#91cf60,#1a9850)}
+.small{font-size:13px;color:var(--mute);margin:4px 0}
+#tip{min-height:3em;font-size:14px}
+.maplibregl-popup-content{background:var(--panel);color:var(--ink)}
+@media(max-width:600px){.card{top:auto;bottom:12px;max-height:45%}}
+</style>
+</head>
+<body>
+<header><h1>3D crop analytics</h1><p>MapLibre GL (Mapbox GL JS API) · height = NDVI · synthetic data · by Muhammad Safdar</p></header>
+<main>
+  <div id="map" role="application" aria-label="3D crop map"></div>
+  <section class="card">
+    <div class="seg" role="group" aria-label="View"><button data-v="3d" aria-pressed="true">3D</button><button data-v="2d" aria-pressed="false">2D</button></div>
+    <div class="seg" role="group" aria-label="Colour by" style="margin-top:6px"><button data-c="crop" aria-pressed="true">Crop</button><button data-c="ndvi" aria-pressed="false">NDVI</button></div>
+    <h2>Crops</h2>
+    <div id="crops"></div>
+    <div id="ndviLegend" hidden><div class="ramp"></div><div class="small" style="display:flex;justify-content:space-between"><span>0 bare</span><span>0.8 dense crop</span></div></div>
+    <h2>Hover</h2>
+    <div id="tip" class="small">Move over a parcel.</div>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+{
+const ASSETS = '../../data/mauza_421/web/';
+const load = async (name, kind) => {
+  const e = window.EMBED && window.EMBED[name];
+  if (e) return e;
+  const r = await fetch(ASSETS + name);
+  return kind === 'json' ? r.json() : URL.createObjectURL(await r.blob());
+};
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CROP = {wheat:['Wheat','#84cc16'], young_wheat:['Young wheat','#d9f99d'], mustard:['Mustard','#facc15'], sugarcane:['Sugarcane','#14b8a6'],
+              berseem:['Berseem','#22d3ee'], orchard:['Orchard','#10b981'], stubble:['Stubble','#fdba74'], ploughed:['Ploughed','#f97316'],
+              fallow:['Fallow','#fde68a'], built_up:['Built-up','#fb7185']};
+const cropColour = ['match', ['get', 'crop'], ...Object.entries(CROP).flatMap(([k, v]) => [k, v[1]]), '#888'];
+const ndviColour = ['interpolate', ['linear'], ['get', 'ndvi'], 0, '#d73027', .2, '#fc8d59', .35, '#fee08b', .5, '#d9ef8b', .65, '#91cf60', .8, '#1a9850'];
+
+(async () => {
+  const [fc, b, ortho] = await Promise.all([load('parcels.geojson', 'json'), load('ortho_3857.json', 'json'), load('ortho_3857.jpg', 'img')]);
+  const map = new maplibregl.Map({
+    container: 'map', attributionControl: false, pitch: 55, bearing: -20, maxPitch: 75,
+    bounds: [[b.west, b.south], [b.east, b.north]], fitBoundsOptions: {padding: 40},
+    style: {version: 8, sources: {}, layers: [{id: 'bg', type: 'background', paint: {'background-color': '#0b1020'}}]},
+  });
+  map.addControl(new maplibregl.NavigationControl({visualizePitch: true}), 'top-right');
+  map.addControl(new maplibregl.ScaleControl({unit: 'metric'}), 'bottom-right');
+  map.on('load', () => {
+    map.addSource('ortho', {type: 'image', url: ortho, coordinates: [[b.west, b.north], [b.east, b.north], [b.east, b.south], [b.west, b.south]]});
+    map.addLayer({id: 'ortho', type: 'raster', source: 'ortho', paint: {'raster-opacity': .9}});
+    map.addSource('parcels', {type: 'geojson', data: fc, generateId: true});
+    map.addLayer({id: 'parcels-3d', type: 'fill-extrusion', source: 'parcels', paint: {
+      'fill-extrusion-color': cropColour,
+      'fill-extrusion-height': ['*', ['max', ['get', 'ndvi'], 0.02], 60],          // NDVI 0.8 -> 48 m tall
+      'fill-extrusion-opacity': .88,
+      'fill-extrusion-base': 0}});
+    map.addLayer({id: 'outline', type: 'line', source: 'parcels', paint: {
+      'line-color': ['case', ['boolean', ['feature-state', 'hover'], false], '#ffffff', '#ffe14d'],
+      'line-width': ['case', ['boolean', ['feature-state', 'hover'], false], 3, 0.8]}});
+
+    // crop filter list with area per crop
+    const area = {};
+    fc.features.forEach(f => area[f.properties.crop] = (area[f.properties.crop] || 0) + f.properties.area_m2);
+    $('#crops').innerHTML = Object.entries(CROP).filter(([k]) => area[k]).map(([k, [n, c]]) =>
+      `<label class="crop"><input type="checkbox" value="${k}" checked><i style="background:${c}"></i>${n}<b>${(area[k] / 4046.86).toFixed(1)} ac</b></label>`).join('');
+    const applyFilter = () => {
+      const on = $$('#crops input:checked').map(i => i.value);
+      const f = ['in', ['get', 'crop'], ['literal', on]];
+      map.setFilter('parcels-3d', f); map.setFilter('outline', f);
+    };
+    $('#crops').addEventListener('change', applyFilter);
+
+    $$('[data-v]').forEach(btn => btn.onclick = () => {
+      $$('[data-v]').forEach(x => x.setAttribute('aria-pressed', x === btn));
+      const three = btn.dataset.v === '3d';
+      map.setPaintProperty('parcels-3d', 'fill-extrusion-height', three ? ['*', ['max', ['get', 'ndvi'], 0.02], 60] : 0);
+      map.easeTo({pitch: three ? 55 : 0, bearing: three ? -20 : 0, duration: 800});
+    });
+    $$('[data-c]').forEach(btn => btn.onclick = () => {
+      $$('[data-c]').forEach(x => x.setAttribute('aria-pressed', x === btn));
+      const nd = btn.dataset.c === 'ndvi';
+      map.setPaintProperty('parcels-3d', 'fill-extrusion-color', nd ? ndviColour : cropColour);
+      $('#ndviLegend').hidden = !nd;
+    });
+
+    let hover = null;
+    map.on('mousemove', 'parcels-3d', e => {
+      const f = e.features[0];
+      if (hover !== null) map.setFeatureState({source: 'parcels', id: hover}, {hover: false});
+      hover = f.id; map.setFeatureState({source: 'parcels', id: hover}, {hover: true});
+      map.getCanvas().style.cursor = 'pointer';
+      const p = f.properties;
+      $('#tip').innerHTML = `<b style="color:#fff">Khasra ${esc(p.khasra_no)}</b><br>${esc((CROP[p.crop] || [p.crop])[0])} · NDVI ${(+p.ndvi).toFixed(2)}<br>${(+p.area_m2).toFixed(0)} m² · khewat ${p.khewat_no > 0 ? p.khewat_no : 'not linked'}`;
+    });
+    map.on('mouseleave', 'parcels-3d', () => {
+      if (hover !== null) map.setFeatureState({source: 'parcels', id: hover}, {hover: false});
+      hover = null; map.getCanvas().style.cursor = '';
+    });
+    window.__mapReady = true;
+  });
+})().catch(err => { document.getElementById('tip').textContent = 'Could not load the map: ' + err.message; });
+}
+</script>
+</body>
+</html>

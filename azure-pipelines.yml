@@ -1,0 +1,63 @@
+# Azure DevOps pipeline: the same checks as .github/workflows/ci.yml.
+# For an on-premises Azure DevOps Server, change `pool` to a self-hosted agent pool with Docker.
+trigger:
+  branches: {include: [main]}
+pr:
+  branches: {include: [main]}
+
+resources:
+  containers:
+    - container: postgis
+      image: postgis/postgis:16-3.4
+      env: {POSTGRES_DB: lrmis, POSTGRES_USER: gis, POSTGRES_PASSWORD: gis}
+      ports: ["5432:5432"]
+
+variables:
+  PG_DSN: "dbname=lrmis user=gis password=gis host=localhost"
+
+stages:
+  - stage: test
+    jobs:
+      - job: python
+        pool: {vmImage: ubuntu-24.04}
+        services: {postgis: postgis}
+        steps:
+          - task: UsePythonVersion@0
+            inputs: {versionSpec: "3.12"}
+          - script: sudo apt-get update && sudo apt-get install -y gdal-bin libgdal-dev mapserver-bin cgi-mapserver fonts-dejavu-core
+            displayName: System GIS libraries
+          - script: |
+              pip install -r requirements.txt
+              pip install --no-build-isolation "GDAL==$(gdal-config --version)"
+            displayName: Python packages
+          - script: pytest -q projects flagships --junitxml=test-results.xml
+            displayName: Tests
+          - task: PublishTestResults@2
+            condition: always()
+            inputs: {testResultsFiles: test-results.xml, testRunTitle: "GIS projects"}
+
+      - job: dotnet
+        pool: {vmImage: ubuntu-24.04}
+        steps:
+          - task: UseDotNet@2
+            inputs: {packageType: sdk, version: 8.0.x}
+          - script: dotnet run --project checks/ParcelApi.Checks
+            workingDirectory: projects/15_dotnet_parcel_api
+            displayName: .NET API checks
+
+  - stage: package
+    dependsOn: test
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - job: images
+        pool: {vmImage: ubuntu-24.04}
+        steps:
+          - task: Docker@2
+            displayName: Build parcel API image
+            inputs:
+              command: build
+              repository: plra/parcel-api
+              Dockerfile: docker/api.Dockerfile
+              buildContext: .
+              tags: $(Build.BuildId)
+          # - task: Docker@2   (push to Azure Container Registry once a service connection exists)

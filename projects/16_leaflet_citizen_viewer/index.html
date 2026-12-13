@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Citizen parcel finder (Leaflet)</title>
+<meta name="claude:search" content="A Leaflet web map for finding a land parcel in a synthetic Punjab village. Search by khasra or khewat number, tap the map to identify the parcel under a point, see its area in kanal and marla, and measure distances on a 0.5 m orthophoto. Similar to a citizen land-record portal.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly public service; IDEA: the land-record counter as a map; PICTURE: the map, full height;
+   COLOUR and TYPE: night palette, cyan selection, lime results; Red Hat; LAYOUT: map with a floating finder card */
+:root{color-scheme:dark;--bg:#070b18;--panel:#0e1630;--panel2:#141f40;--ink:#eef3ff;--mute:#9aa9cc;--line:#24345f;--cyan:#22d3ee;--lime:#a3e635;--mag:#ff2e88;--amber:#fbbf24}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;display:grid;grid-template-rows:auto 1fr;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline}
+h1{font:800 22px/1.1 "Red Hat Display",sans-serif;margin:0}
+header p{margin:0;font-size:13px;color:var(--mute)}
+main{position:relative}
+#map{position:absolute;inset:0;background:#0b1020}
+.leaflet-container{font:inherit}
+.card{position:absolute;z-index:500;left:12px;top:12px;width:min(340px,calc(100% - 24px));background:rgba(14,22,48,.94);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 12px 30px rgba(0,0,0,.4)}
+.card label{font-size:13px;color:var(--mute)}
+.row{display:flex;gap:8px;margin-top:6px}
+input,button{font:inherit;font-size:16px;color:inherit}
+input{flex:1;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+button{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);cursor:pointer}
+button.pri{background:var(--cyan);color:#03141c;border-color:var(--cyan);font-weight:700}
+button[aria-pressed=true]{background:var(--lime);color:#132000;border-color:var(--lime);font-weight:700}
+button:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+#res{margin-top:10px;font-size:15px}
+#res dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:6px 0}#res dt{color:var(--mute)}#res dd{margin:0}
+#res h2{font:800 20px "Red Hat Display",sans-serif;margin:0;color:var(--lime)}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.warn{color:var(--amber)}
+.legend{position:absolute;z-index:500;right:12px;bottom:28px;background:rgba(14,22,48,.92);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.leaflet-tooltip.kl{background:none;border:0;box-shadow:none;color:#fff;font:700 11px "Red Hat Text";text-shadow:0 0 3px #000,0 0 6px #000;padding:0}
+.leaflet-tooltip.kl::before{display:none}
+.lbl-off .leaflet-tooltip.kl{display:none}
+@media(max-width:600px){.card{top:auto;bottom:12px}.legend{display:none}}
+</style>
+</head>
+<body>
+<header><h1>Citizen parcel finder</h1><p>Leaflet demo · synthetic mauza Nawan Kot (HB 421) · not a real land record · by Muhammad Safdar</p></header>
+<main>
+  <div id="map" role="application" aria-label="Map of parcels"></div>
+  <section class="card" aria-label="Find a parcel">
+    <label for="q">Khasra (e.g. 41//8) or khewat (e.g. k 12)</label>
+    <div class="row"><input id="q" autocomplete="off" placeholder="41//8"><button class="pri" id="go">Find</button></div>
+    <div class="row"><button id="tap" aria-pressed="false">Tap map to identify</button><button id="measure" aria-pressed="false">Measure</button></div>
+    <div id="res"><p class="hint">Search, or tap a parcel. Areas are shown in kanal and marla (1 kanal = 20 marla = 505.86 m²).</p></div>
+  </section>
+  <div class="legend" id="legend"></div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const ASSETS = '../../data/mauza_421/web/';
+const load = async (name, kind) => {           // embedded copy (published page) or fetch (repo)
+  const e = window.EMBED && window.EMBED[name];
+  if (e) return e;
+  const r = await fetch(ASSETS + name);
+  return kind === 'json' ? r.json() : URL.createObjectURL(await r.blob());
+};
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MARLA = 505.857 / 20;
+const km = m => { const t = Math.round(m / MARLA); return `${Math.floor(t / 20)} kanal ${t % 20} marla`; };
+const USE = {cultivated: '#a3e635', orchard: '#10b981', abadi: '#fb923c', banjar: '#fde047'};
+const CROP = {wheat:'Wheat', young_wheat:'Young wheat', mustard:'Mustard', sugarcane:'Sugarcane', berseem:'Berseem fodder',
+              stubble:'Stubble', ploughed:'Ploughed', orchard:'Orchard', built_up:'Built-up', fallow:'Fallow'};
+
+// point-in-polygon on lon/lat rings (small area, planar is fine)
+function inside(pt, ring) {
+  let c = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > pt[1]) !== (yj > pt[1]) && pt[0] < (xj - xi) * (pt[1] - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+
+(async () => {
+  const [fc, bounds, ortho] = await Promise.all([load('parcels.geojson', 'json'), load('ortho_3857.json', 'json'), load('ortho_3857.jpg', 'img')]);
+  const map = L.map('map', {zoomSnap: .25, attributionControl: false, maxZoom: 21, zoomControl: false});
+  L.control.zoom({position: 'topright'}).addTo(map);
+  const b = [[bounds.south, bounds.west], [bounds.north, bounds.east]];
+  const img = L.imageOverlay(ortho, b).addTo(map);
+  map.fitBounds(b, {padding: [10, 10]});
+  map.setMaxBounds(L.latLngBounds(b).pad(1));
+  L.control.scale({imperial: false}).addTo(map);
+
+  let selected = null, mode = null, mpts = [], mline = null;
+  const base = f => ({color: '#ffe14d', weight: 1.4, fillColor: USE[f.properties.land_use] || '#888', fillOpacity: .08});
+  const layer = L.geoJSON(fc, {
+    style: base,
+    onEachFeature: (f, l) => {
+      l.bindTooltip(esc(f.properties.khasra_no.split('//')[1]), {permanent: true, direction: 'center', className: 'kl'});
+      l.on('click', e => { if (mode !== 'measure') { L.DomEvent.stopPropagation(e); show(f, l); } });
+    }
+  }).addTo(map);
+  const lbl = () => document.body.classList.toggle('lbl-off', map.getZoom() < 17.5);
+  map.on('zoomend', lbl); lbl();
+
+  function show(f, l) {
+    if (selected) selected.setStyle(base(selected.feature));
+    selected = l;
+    l.setStyle({color: '#22d3ee', weight: 4, fillOpacity: .25, fillColor: '#22d3ee'});
+    l.bringToFront();
+    const p = f.properties;
+    const diff = (p.area_m2 - p.record_area_m2) / p.record_area_m2 * 100;
+    $('#res').innerHTML = `<h2>Khasra ${esc(p.khasra_no)}</h2><dl>
+      <dt>Murabba // killa</dt><dd>${p.murabba} // ${p.killa}</dd>
+      <dt>Khewat</dt><dd>${p.khewat_no > 0 ? p.khewat_no : '<span class="warn">not linked</span>'}</dd>
+      <dt>Area (map)</dt><dd>${km(p.area_m2)} · ${Math.round(p.area_m2).toLocaleString()} m²</dd>
+      <dt>Area (record)</dt><dd>${km(p.record_area_m2)} <span class="${Math.abs(diff) > 5 ? 'warn' : ''}">(${diff >= 0 ? '+' : ''}${diff.toFixed(1)}%)</span></dd>
+      <dt>Land use</dt><dd>${esc(p.land_use)} · ${esc(CROP[p.crop] || p.crop)}</dd></dl>
+      ${p.valid ? '' : '<p class="warn">Boundary has a digitising error and is under correction.</p>'}
+      <p class="hint">For a certified fard, visit the Arazi Record Centre with this khasra number.</p>`;
+  }
+
+  function find() {
+    const q = $('#q').value.trim().toLowerCase();
+    const k = q.match(/^k\s*(\d+)$/);
+    const hits = [];
+    layer.eachLayer(l => {
+      const p = l.feature.properties;
+      if (k ? p.khewat_no === +k[1] : p.khasra_no === q || p.khasra_no.startsWith(q + '/')) hits.push(l);
+    });
+    if (!hits.length) { $('#res').innerHTML = `<p class="warn">No parcel matches “${esc(q)}”.</p>`; return; }
+    map.fitBounds(L.featureGroup(hits).getBounds(), {padding: [60, 60], maxZoom: 19});
+    if (hits.length === 1) show(hits[0].feature, hits[0]);
+    else {
+      hits.forEach(h => h.setStyle({color: '#a3e635', weight: 3}));
+      $('#res').innerHTML = `<p>${hits.length} parcels in khewat ${k ? k[1] : esc(q)}: ${hits.map(h => esc(h.feature.properties.khasra_no)).join(', ')}</p>`;
+    }
+  }
+  $('#go').onclick = find;
+  $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') find(); });
+
+  function setMode(m) {
+    mode = mode === m ? null : m;
+    $('#tap').setAttribute('aria-pressed', mode === 'tap');
+    $('#measure').setAttribute('aria-pressed', mode === 'measure');
+    mpts = []; if (mline) { map.removeLayer(mline); mline = null; }
+    map.getContainer().style.cursor = mode ? 'crosshair' : '';
+    if (mode === 'measure') $('#res').innerHTML = '<p class="hint">Tap points on the map; the total distance updates as you go. Tap “Measure” again to stop.</p>';
+  }
+  $('#tap').onclick = () => setMode('tap');
+  $('#measure').onclick = () => setMode('measure');
+  map.on('click', e => {
+    if (mode === 'measure') {
+      mpts.push(e.latlng);
+      if (mline) map.removeLayer(mline);
+      mline = L.polyline(mpts, {color: '#ff2e88', weight: 3, dashArray: '6 6'}).addTo(map);
+      let d = 0; for (let i = 1; i < mpts.length; i++) d += map.distance(mpts[i - 1], mpts[i]);
+      $('#res').innerHTML = `<h2>${d.toFixed(1)} m</h2><p class="hint">${mpts.length} points · ${(d / 0.9144).toFixed(0)} yards · ${(d / 1.6764).toFixed(0)} karam</p>`;
+      return;
+    }
+    const pt = [e.latlng.lng, e.latlng.lat];
+    let hit = null;
+    layer.eachLayer(l => { if (!hit && inside(pt, l.feature.geometry.coordinates[0])) hit = l; });
+    if (hit) show(hit.feature, hit);
+    else $('#res').innerHTML = '<p class="hint">No parcel here. Tap inside the mauza.</p>';
+  });
+  $('#legend').innerHTML = Object.entries(USE).map(([k, c]) => `<div><i style="background:${c}"></i>${k}</div>`).join('') +
+    '<div><i style="background:#22d3ee"></i>selected</div>';
+})().catch(err => { $('#res').innerHTML = '<p class="warn">Could not load the map data: ' + esc(err.message) + '</p>'; });
+}
+</script>
+</body>
+</html>

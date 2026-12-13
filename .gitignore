@@ -9,3 +9,4 @@ node_modules/
 *.cgi
 tile_cache/
 dist/
+.streamlit/secrets.toml

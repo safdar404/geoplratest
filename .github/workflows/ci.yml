@@ -28,7 +28,7 @@ jobs:
           pip install setuptools wheel numpy
           pip install --no-build-isolation "GDAL==$(gdal-config --version)"
       - name: Tests
-        run: pytest -q projects flagships --maxfail=5
+        run: pytest -q projects flagships tests --maxfail=5      # tests/ = every Streamlit page
       - name: ArcPy toolbox syntax check (ArcPy itself needs a licence)
         run: python -c "import ast; ast.parse(open('projects/09_arcpy_cadastre_toolbox/PLRACadastre.pyt').read())"
 
@@ -40,6 +40,20 @@ jobs:
         run: |
           docker compose config -q
           docker compose -f projects/13_ogc_services_mapserver_geoserver/geoserver/docker-compose.yml config -q
+      - name: Build the Streamlit image and check it serves
+        run: |
+          docker build -f docker/streamlit.Dockerfile -t plra-geostack .
+          docker run -d --name app -p 8501:8501 plra-geostack
+          for i in $(seq 1 30); do curl -fs http://localhost:8501/_stcore/health && break; sleep 2; done
+          curl -fs http://localhost:8501/_stcore/health
+          docker logs app | tail -20
+      - name: Whole stack up (PostGIS, loader, Streamlit) and the app reaches the database
+        run: |
+          docker compose up -d --build db loader streamlit
+          for i in $(seq 1 60); do curl -fs http://localhost:8501/_stcore/health && break; sleep 3; done
+          docker compose exec -T streamlit python -c "import psycopg,os; c=psycopg.connect(os.environ['PG_DSN']); print(c.execute('select count(*) from lrmis.parcel').fetchone())"
+          docker compose exec -T streamlit sh -c "cd projects/13_ogc_services_mapserver_geoserver/mapserver && PGHOST=db MAPSERVER_CONFIG_FILE=\$PWD/mapserver.conf REQUEST_METHOD=GET QUERY_STRING='map=PLRA&SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=parcel&OUTPUTFORMAT=geojson&COUNT=1' mapserv | head -c 400"
+          docker compose down -v
 
   dotnet:
     runs-on: ubuntu-24.04

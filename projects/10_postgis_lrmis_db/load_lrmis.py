@@ -11,9 +11,12 @@ from pathlib import Path
 
 import pandas as pd
 import psycopg
-from osgeo import gdal
 
-gdal.UseExceptions()
+try:                                   # GDAL's Python bindings: the bulk loader used in production
+    from osgeo import gdal
+    gdal.UseExceptions()
+except ImportError:                    # pip-only hosts (e.g. Streamlit Cloud): load with GeoPandas + psycopg
+    gdal = None
 HERE = Path(__file__).resolve().parent
 DATA = HERE.parents[1] / "data" / "mauza_421"
 DSN = os.environ.get("PG_DSN", "dbname=lrmis user=gis password=gis host=localhost")
@@ -24,12 +27,32 @@ def run_sql(conn) -> None:
         conn.execute(f.read_text())
 
 
+def stage_with_geopandas(conn) -> None:
+    """Same staging tables as the GDAL path, written with GeoPandas + psycopg (WKB geometry)."""
+    import geopandas as gpd
+    p = gpd.read_file(DATA / "parcels.gpkg", layer="parcel")
+    m = gpd.read_file(DATA / "parcels.gpkg", layer="mauza")
+    conn.execute("""DROP TABLE IF EXISTS public.stage_parcel, public.stage_mauza;
+        CREATE TABLE public.stage_parcel (mauza_id int, khasra_no text, murabba int, killa int, land_use text,
+            khewat_no int, record_area_m2 float8, valid_from text, geom geometry(Polygon, 32643));
+        CREATE TABLE public.stage_mauza (mauza_id int, hadbast_no int, name text, geom geometry(Polygon, 32643));""")
+    with conn.cursor() as cur:
+        cur.executemany("INSERT INTO public.stage_parcel VALUES (%s,%s,%s,%s,%s,%s,%s,%s, ST_GeomFromWKB(%s, 32643))",
+                        [(int(r.mauza_id), r.khasra_no, int(r.murabba), int(r.killa), r.land_use, int(r.khewat_no),
+                          float(r.record_area_m2), r.valid_from, r.geometry.wkb) for r in p.itertuples()])
+        cur.executemany("INSERT INTO public.stage_mauza VALUES (%s,%s,%s, ST_GeomFromWKB(%s, 32643))",
+                        [(int(r.mauza_id), int(r.hadbast_no), r.name, r.geometry.wkb) for r in m.itertuples()])
+
+
 def load(conn) -> dict:
     # 1. parcels + mauza into staging tables with GDAL (= ogr2ogr -f PostgreSQL)
-    for layer in ("parcel", "mauza"):
-        gdal.VectorTranslate(f"PG:{DSN}", str(DATA / "parcels.gpkg"), layers=[layer], format="PostgreSQL",
-                             layerName=f"stage_{layer}", accessMode="overwrite",
-                             layerCreationOptions=["GEOMETRY_NAME=geom", "SCHEMA=public"])
+    if gdal is not None:
+        for layer in ("parcel", "mauza"):
+            gdal.VectorTranslate(f"PG:{DSN}", str(DATA / "parcels.gpkg"), layers=[layer], format="PostgreSQL",
+                                 layerName=f"stage_{layer}", accessMode="overwrite",
+                                 layerCreationOptions=["GEOMETRY_NAME=geom", "SCHEMA=public"])
+    else:
+        stage_with_geopandas(conn)
     conn.execute("""
         INSERT INTO lrmis.mauza SELECT mauza_id, hadbast_no, name, 'Lahore City', 'Lahore', geom FROM public.stage_mauza;
     """)

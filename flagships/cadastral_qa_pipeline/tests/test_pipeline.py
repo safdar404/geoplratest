@@ -17,3 +17,10 @@ def test_end_to_end(tmp_path):
     assert "data:image/png;base64," in html and "Fix log" in html
     assert json.loads((tmp_path / "summary.json").read_text())["after"] == s["after"]
     assert (tmp_path / "mauza_421_clean.gpkg").exists()
+
+
+def test_runs_without_gdal_bindings(tmp_path, monkeypatch):
+    """Streamlit Cloud has only pip wheels: the pyogrio ingest path must give the same result."""
+    monkeypatch.setattr(pipeline, "etl", None)
+    s = pipeline.run(tmp_path)
+    assert s["after"] == {"area_mismatch": 3, "no_record_link": 1}

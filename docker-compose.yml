@@ -1,4 +1,5 @@
 # The whole stack:  docker compose up --build
+#   http://localhost:8501/            PLRA GeoStack: Streamlit app with every project (live PostGIS + MapServer pages)
 #   http://localhost:8000/            LRMIS parcel platform (flagship B) + API docs at /docs
 #   http://localhost:8081/?map=PLRA&SERVICE=WMS&REQUEST=GetCapabilities   MapServer WMS/WFS (project 13)
 #   http://localhost:8082/api/v1/health   C#/.NET parcel API (project 15)
@@ -32,6 +33,13 @@ services:
       - ./projects/13_ogc_services_mapserver_geoserver/mapserver:/srv/mapserver:ro
       - ./data/mauza_421:/data/mauza_421:ro           # the mapfile's SHAPEPATH resolves here
     ports: ["8081:8080"]
+    depends_on: {loader: {condition: service_completed_successfully}}
+
+  streamlit:
+    build: {context: ., dockerfile: docker/streamlit.Dockerfile}
+    environment:
+      PG_DSN: "dbname=lrmis user=gis password=gis host=db"
+    ports: ["8501:8501"]
     depends_on: {loader: {condition: service_completed_successfully}}
 
   dotnet-api:

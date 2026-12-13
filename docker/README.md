@@ -17,7 +17,7 @@ Untested here: the build environment could not pull container images. `docker co
 | Piece | Azure service |
 | --- | --- |
 | PostGIS | Azure Database for PostgreSQL – Flexible Server, with the `postgis` extension allow-listed (`azure.extensions`) |
-| Platform and .NET API | Azure Container Apps or App Service for Containers, images in Azure Container Registry |
+| Streamlit app, platform and .NET API | Azure Container Apps or App Service for Containers (Streamlit on port 8501), images in Azure Container Registry |
 | MapServer / GeoServer | Azure Container Apps (internal ingress), tiles cached in Azure Blob Storage |
 | Orthophotos | Blob Storage as Cloud Optimized GeoTIFFs (project 03 writes them) |
 | Secrets | Azure Key Vault referenced by the apps; no passwords in images or compose files |
@@ -28,7 +28,7 @@ Untested here: the build environment could not pull container images. `docker co
 | Piece | AWS service |
 | --- | --- |
 | PostGIS | Amazon RDS for PostgreSQL (PostGIS supported as an extension) |
-| Containers | ECS on Fargate behind an Application Load Balancer, images in ECR |
+| Containers | ECS on Fargate behind an Application Load Balancer, or App Runner for the Streamlit app alone (port 8501); images in ECR |
 | Orthophotos | S3 with Cloud Optimized GeoTIFFs, read over HTTP range requests |
 | Secrets | AWS Secrets Manager |
 

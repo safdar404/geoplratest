@@ -6,9 +6,24 @@ Working projects for every tool and library in the job description of **Assistan
 
 > All data is synthetic. No real owner, parcel or record is used. Not affiliated with PLRA.
 
-**62 Python tests and 20 .NET checks pass** on every push in GitHub Actions, against a real PostGIS service; an equivalent Azure DevOps pipeline is included.
+**81 Python tests (including every page of the Streamlit app) and 20 .NET checks pass** on every push in GitHub Actions, against a real PostGIS service; an equivalent Azure DevOps pipeline is included.
 
 [![ci](https://github.com/safdar404/geoplratest/actions/workflows/ci.yml/badge.svg)](https://github.com/safdar404/geoplratest/actions/workflows/ci.yml)
+
+## The whole portfolio in one app: Streamlit + Docker
+
+`streamlit_app.py` puts every project on one site: maps over the orthophoto, the QA tools, a live intiqal workflow against PostGIS, live WMS/WFS from MapServer, the four web map libraries and the code of the licensed-software projects.
+
+| Way to run | Command | What works |
+| --- | --- | --- |
+| Docker, whole stack | `docker compose up --build streamlit` → http://localhost:8501 | everything, including the PostGIS and MapServer pages |
+| Docker, app only | `docker build -f docker/streamlit.Dockerfile -t plra-geostack .` then `docker run -p 8501:8501 plra-geostack` | all pages except the live database ones |
+| Local Python | `pip install -r requirements.txt` then `streamlit run streamlit_app.py` | as above; set `PG_DSN` for the database pages |
+| Streamlit Community Cloud | see below | all pages; add a `PG_DSN` secret for the database pages |
+
+**Deploy free on Streamlit Community Cloud:** sign in at [share.streamlit.io](https://share.streamlit.io) with GitHub → *Create app* → repository `safdar404/geoplratest`, branch `main`, main file `streamlit_app.py`, Python 3.12 (under *Advanced settings*) → *Deploy*. For the live database pages, create a free PostGIS database (Neon or Supabase, then `CREATE EXTENSION postgis;`) and paste its connection string as `PG_DSN` in *App settings → Secrets* (format in [`.streamlit/secrets.toml.example`](.streamlit/secrets.toml.example)); the app loads the schema and data itself on first open.
+
+**Deploy the container on Azure or AWS:** push the image to Azure Container Registry or Amazon ECR and run it on Azure Container Apps or AWS App Runner (port 8501), with `PG_DSN` pointing to Azure Database for PostgreSQL or Amazon RDS with PostGIS. Notes in [`docker/README.md`](docker/README.md).
 
 ## Skill matrix: job description → project
 
@@ -73,7 +88,11 @@ dotnet run --project projects/15_dotnet_parcel_api/checks/ParcelApi.Checks
 # Web maps
 python -m http.server 8000      # then open http://localhost:8000/
 
-# Whole stack in containers: platform on :8000, MapServer on :8081, .NET API on :8082
+# Streamlit app (all projects in one site)
+streamlit run streamlit_app.py
+pytest -q tests                 # renders every page and clicks its buttons
+
+# Whole stack in containers: Streamlit on :8501, platform on :8000, MapServer on :8081, .NET API on :8082
 docker compose up --build
 ```
 
@@ -82,6 +101,7 @@ docker compose up --build
 ## Repository layout
 
 ```
+streamlit_app.py, gisapp/   the Streamlit app (one page per project); tests/ checks every page
 data/          shared synthetic dataset + generators (make_dataset.py, make_web_assets.py)
 projects/      01-19, one per tool or library, each with README and tests
 flagships/     A cadastral QA pipeline, B LRMIS parcel platform

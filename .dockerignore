@@ -1,0 +1,12 @@
+.git
+**/__pycache__
+**/*.pyc
+**/out
+**/bin
+**/obj
+**/node_modules
+**/tile_cache
+dist
+.pytest_cache
+.streamlit/secrets.toml
+.env

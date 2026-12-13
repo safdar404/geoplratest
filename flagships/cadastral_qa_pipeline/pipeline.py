@@ -33,7 +33,10 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[2]
 for p in ("01_geopandas_parcel_qa", "02_shapely_mutation_engine", "03_gdal_ogr_etl", "04_fiona_stream_validator", "05_rasterio_crop_monitor"):
     sys.path.insert(0, str(ROOT / "projects" / p))
-import contractor_etl as etl          # noqa: E402
+try:                                  # GDAL's own Python bindings (osgeo); optional so the pipeline
+    import contractor_etl as etl      # also runs where only pip wheels exist (Streamlit Cloud)
+except ImportError:
+    etl = None
 import crop_monitor as crops          # noqa: E402
 import mutation_engine as geom        # noqa: E402
 import parcel_qa as qa                # noqa: E402
@@ -41,6 +44,35 @@ import stream_validator as fiona_v    # noqa: E402
 
 DATA = ROOT / "data" / "mauza_421"
 TOPOLOGY_RULES = {"invalid_geometry", "duplicate_id", "overlap", "gap"}
+COLUMNS = ["pid", "khasra_no", "murabba", "killa", "khewat_no", "land_use", "record_area_m2", "source_file", "qa_note"]
+
+
+def ingest(files: list[Path], out_gpkg: Path) -> dict:
+    """Step 1. GDAL/OGR (project 03) when osgeo is installed, otherwise the same logic with pyogrio."""
+    if etl is not None:
+        return etl.merge(files, out_gpkg)
+    frames = []
+    for f in files:
+        if f.suffix.lower() == ".csv":
+            df = pd.read_csv(f)
+            g = gpd.GeoDataFrame(df.drop(columns="wkt"), geometry=gpd.GeoSeries.from_wkt(df.wkt), crs=None)
+        else:
+            g = gpd.read_file(f, engine="pyogrio")
+        if g.crs is None:                                   # missing .prj / plain CSV: infer from the extent
+            minx, miny = g.total_bounds[:2]
+            g = g.set_crs(4326 if -180 <= minx <= 180 and -90 <= miny <= 90 else 32643)
+        if "Name" in g and "khasra_no" in g:                # KML keeps both the placemark name and the field
+            g = g.drop(columns="Name")
+        g = g.to_crs(32643).rename(columns={"record_are": "record_area_m2", "Name": "khasra_no"})
+        g["source_file"], g["qa_note"] = f.name, ""
+        g.geometry = g.geometry.force_2d()
+        frames.append(g[[c for c in COLUMNS if c in g.columns] + ["geometry"]])
+    merged = gpd.GeoDataFrame(pd.concat(frames, ignore_index=True), crs=32643)
+    for c in COLUMNS:
+        if c not in merged:
+            merged[c] = None
+    merged[COLUMNS + ["geometry"]].to_file(out_gpkg, layer="parcel", engine="pyogrio")
+    return {"features": len(merged), "repaired": 0, "by_file": merged.source_file.value_counts().to_dict()}
 
 
 def enrich(p: gpd.GeoDataFrame, register: pd.DataFrame, log: list) -> gpd.GeoDataFrame:
@@ -139,9 +171,10 @@ def run(out: Path, pg: str | None = None) -> dict:
     t0 = time.time()
     out.mkdir(parents=True, exist_ok=True)
     log: list[str] = []
-    files = sorted(f for f in etl.DELIVERY.iterdir() if f.suffix.lower() in (".shp", ".geojson", ".kml", ".csv"))
-    st = etl.merge(files, out / "merged.gpkg")                                            # 1
-    log.append(f"ingest: {st['features']} features from {len(files)} files; {st['repaired']} repaired by OGR MakeValid")
+    files = sorted(f for f in (DATA / "contractor_delivery").iterdir() if f.suffix.lower() in (".shp", ".geojson", ".kml", ".csv"))
+    st = ingest(files, out / "merged.gpkg")                                               # 1
+    log.append(f"ingest ({'GDAL/OGR' if etl else 'pyogrio'}): {st['features']} features from {len(files)} files; "
+               f"{st['repaired']} repaired by OGR MakeValid")
     register = gpd.read_file(DATA / "parcels.gpkg", layer="parcel", ignore_geometry=True)  # LRMIS register extract
     merged = enrich(gpd.read_file(out / "merged.gpkg"), register, log)                     # 3 (before validation:
     for c in ("murabba", "killa", "khewat_no"):                                            #    KML lost required fields)
@@ -166,7 +199,7 @@ def run(out: Path, pg: str | None = None) -> dict:
     nd, prof = crops.ndvi(DATA / "ms_4band_1m.tif")                                       # 7
     cr = crops.girdawari_check(crops.zonal_stats(nd, prof, fixed), fixed.khasra_no.map(
                                register.drop_duplicates("khasra_no").set_index("khasra_no").crop).fillna("unknown"))
-    if pg:                                                                                # 8
+    if pg and etl is not None:                                                            # 8
         etl.load_postgis(out / "mauza_421_clean.gpkg", pg, table="parcel_clean")
         log.append("publish: loaded parcel_clean into PostGIS")
     stats = {"features": st["features"], "files": len(files), "seconds": time.time() - t0,

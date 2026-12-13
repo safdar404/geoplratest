@@ -1,0 +1,64 @@
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+import rasterio  # noqa: E402
+import streamlit as st  # noqa: E402
+from streamlit_folium import st_folium  # noqa: E402
+
+import crop_monitor as cm  # noqa: E402
+from gisapp.common import CROP_COLOURS, DATA, add_highlight, add_parcels, base_map, page_header, parcels, status  # noqa: E402
+
+page_header("Crop monitoring and girdawari check", "Project 05", "Rasterio, NumPy")
+status("tested", "Tested: NDVI separates green crops from bare land; stale girdawari entries are flagged.")
+
+truth = parcels("parcel_truth")
+
+
+@st.cache_data
+def indices():
+    nd, prof = cm.ndvi(DATA / "ms_4band_1m.tif")
+    vr, vprof = cm.vari(DATA / "ortho_rgb_0p5m.tif")
+    with rasterio.open(DATA / "ortho_rgb_0p5m.tif") as s:
+        rgb = np.moveaxis(s.read(out_shape=(3, s.height // 2, s.width // 2)), 0, -1)
+    return nd, prof, vr, vprof, rgb
+
+
+nd, prof, vr, vprof, rgb = indices()
+a, b, c = st.columns(3)
+for col, img, title, cmap in ((a, rgb, "Orthophoto (RGB)", None), (b, nd, "NDVI = (NIR − Red) / (NIR + Red)", "RdYlGn"),
+                              (c, vr, "VARI = (G − R) / (G + R − B), RGB only", "RdYlGn")):
+    fig, ax = plt.subplots(figsize=(4, 3.6))
+    ax.imshow(img, cmap=cmap, vmin=None if cmap is None else (0 if "NDVI" in title else -.2),
+              vmax=None if cmap is None else (.8 if "NDVI" in title else .4))
+    ax.set_axis_off()
+    col.markdown(f"**{title}**")
+    col.pyplot(fig, width="stretch")
+    plt.close(fig)
+
+stats = cm.zonal_stats(nd, prof, truth).assign(crop=truth.crop.values)
+st.subheader("NDVI per parcel by crop")
+st.bar_chart(stats.groupby("crop").ndvi_mean.mean().sort_values(), color="#a3e635", horizontal=True)
+
+st.subheader("Girdawari check: does the recorded crop match the image?")
+n_stale = st.slider("Simulate stale girdawari entries (bare fields recorded as sugarcane)", 0, 20, 5)
+thr = st.slider("NDVI threshold for 'crop visible'", .15, .5, .30, .01)
+recorded = truth.crop.copy()
+stale = truth.index[truth.crop.isin(["ploughed", "stubble", "fallow"])][:n_stale]
+recorded.loc[stale] = "sugarcane"
+report = cm.girdawari_check(stats.drop(columns="crop"), recorded, threshold=thr)
+k1, k2 = st.columns([2, 3])
+with k1:
+    st.dataframe(report.status.value_counts().rename("parcels"), width="stretch")
+    st.dataframe(report[report.status != "consistent"][["khasra_no", "recorded_crop", "ndvi_mean", "status"]],
+                 hide_index=True, width="stretch")
+with k2:
+    m = base_map()
+    add_parcels(m, truth.assign(colour=truth.crop.map(CROP_COLOURS)), colour_by="colour",
+                fields=("khasra_no", "crop"), fill_opacity=.35)
+    flagged = truth[report.status.values != "consistent"]
+    add_highlight(m, flagged, "#ff2e88", "Mismatch", fields=["khasra_no", "crop"], fill_opacity=.0)
+    st_folium(m, height=440, use_container_width=True, returned_objects=[], key=f"g{n_stale}{thr}")
+st.download_button("Download girdawari report (CSV)", report.to_csv(index=False), "girdawari_check.csv")

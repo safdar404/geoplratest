@@ -28,6 +28,7 @@ stages:
             displayName: System GIS libraries
           - script: |
               pip install -r requirements.txt
+              pip install setuptools wheel numpy
               pip install --no-build-isolation "GDAL==$(gdal-config --version)"
             displayName: Python packages
           - script: pytest -q projects flagships --junitxml=test-results.xml

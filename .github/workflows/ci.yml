@@ -25,6 +25,7 @@ jobs:
       - name: Python packages
         run: |
           pip install -r requirements.txt
+          pip install setuptools wheel numpy
           pip install --no-build-isolation "GDAL==$(gdal-config --version)"
       - name: Tests
         run: pytest -q projects flagships --maxfail=5

@@ -61,7 +61,7 @@ Working projects for every tool and library in the job description of **Assistan
 ```bash
 # Python projects (Ubuntu 24.04 or similar)
 sudo apt-get install gdal-bin libgdal-dev mapserver-bin cgi-mapserver
-pip install -r requirements.txt && pip install --no-build-isolation "GDAL==$(gdal-config --version)"
+pip install -r requirements.txt setuptools wheel && pip install --no-build-isolation "GDAL==$(gdal-config --version)"
 export PG_DSN="dbname=lrmis user=gis password=gis host=localhost"     # any PostGIS 3 database
 pytest -q projects flagships
 

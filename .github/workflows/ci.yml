@@ -47,6 +47,7 @@ jobs:
           for i in $(seq 1 30); do curl -fs http://localhost:8501/_stcore/health && break; sleep 2; done
           curl -fs http://localhost:8501/_stcore/health
           docker logs app | tail -20
+          docker rm -f app
       - name: Whole stack up (PostGIS, loader, Streamlit) and the app reaches the database
         run: |
           docker compose up -d --build db loader streamlit

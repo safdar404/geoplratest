@@ -1,0 +1,32 @@
+# PostGIS + GeoServer for the OGC services demo. UNTESTED in this repo's CI (no registry access there).
+# Then: python ../../10_postgis_lrmis_db/load_lrmis.py   (PG_DSN="dbname=lrmis user=gis password=gis host=localhost")
+#       python publish_geoserver.py
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_DB: lrmis
+      POSTGRES_USER: gis
+      POSTGRES_PASSWORD: gis            # demo only: use secrets in production
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gis -d lrmis"]
+      interval: 5s
+      retries: 10
+
+  geoserver:
+    image: docker.osgeo.org/geoserver:2.25.2
+    environment:
+      SKIP_DEMO_DATA: "true"
+      CORS_ENABLED: "true"              # lets browser maps on other origins call WMS/WFS
+    ports: ["8080:8080"]
+    volumes:
+      - ../../../data/mauza_421:/opt/data:ro
+      - gsdata:/opt/geoserver_data
+    depends_on:
+      db: {condition: service_healthy}
+
+volumes:
+  pgdata: {}
+  gsdata: {}

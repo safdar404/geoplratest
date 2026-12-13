@@ -1,0 +1,51 @@
+# MapProxy: cached WMTS / TMS tiles in front of the MapServer WMS
+# Run (in this folder):  MAPSERVER_CONFIG_FILE=$PWD/mapserver.conf mapproxy-util serve-develop mapproxy.yaml -b 0.0.0.0:8081
+services:
+  demo:
+  wms:
+    md: {title: PLRA demo tiles (synthetic)}
+  wmts:
+    restful: true
+    kvp: true
+  tms:
+
+layers:
+  - name: ortho_parcels
+    title: Orthophoto with cadastral parcels
+    sources: [ortho_parcels_cache]
+
+caches:
+  ortho_parcels_cache:
+    grids: [utm43n]
+    sources: [mapserver_wms]
+    format: image/jpeg
+    meta_size: [2, 2]               # render 2x2 tiles per MapServer call: fewer requests, no label cuts
+    cache:
+      type: file
+      directory: ../out/tile_cache
+
+sources:
+  mapserver_wms:
+    type: mapserver
+    req:
+      map: plra.map              # same folder: MapServer 8 refuses map paths containing '..'
+      layers: ortho,parcel
+    coverage:
+      bbox: [431150, 3492350, 431920, 3493060]
+      srs: 'EPSG:32643'
+    mapserver:
+      binary: /usr/bin/mapserv
+      working_dir: .
+
+grids:
+  utm43n:
+    srs: 'EPSG:32643'
+    bbox: [431150, 3492350, 431920, 3493060]
+    bbox_srs: 'EPSG:32643'
+    origin: nw
+    res: [4, 2, 1, 0.5]              # metres per pixel for tile matrices 0..3
+    tile_size: [256, 256]
+
+globals:
+  image:
+    resampling_method: bilinear

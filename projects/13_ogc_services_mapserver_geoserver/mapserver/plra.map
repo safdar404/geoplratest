@@ -1,0 +1,70 @@
+# MapServer 8 mapfile: PLRA demo mauza as WMS, WFS and OGC API Features
+# Data: PostGIS lrmis.parcel (project 10) + the synthetic orthophoto (shared dataset)
+MAP
+  NAME "plra"
+  EXTENT 431150 3492350 431920 3493060
+  SIZE 800 720
+  UNITS METERS
+  FONTSET "fonts.txt"
+  SHAPEPATH "../../../data/mauza_421"
+  IMAGECOLOR 230 235 245
+  PROJECTION "init=epsg:32643" END
+
+  WEB
+    METADATA
+      "ows_title"                    "PLRA demo mauza 421 (synthetic)"
+      "ows_abstract"                 "Cadastral parcels and orthophoto. Synthetic data for a portfolio demo."
+      "ows_onlineresource"           "http://localhost:8080/cgi-bin/mapserv?map=PLRA"
+      "ows_srs"                      "EPSG:32643 EPSG:4326 EPSG:3857"
+      "ows_enable_request"           "*"
+      "wms_getfeatureinfo_formatlist" "geojson,gml"
+      "wfs_getfeature_formatlist"    "geojson"
+      "oga_enable_request"           "*"
+    END
+  END
+
+  OUTPUTFORMAT
+    NAME "geojson"
+    DRIVER "OGR/GEOJSON"
+    MIMETYPE "application/json; subtype=geojson"
+    FORMATOPTION "STORAGE=stream"
+    FORMATOPTION "FORM=SIMPLE"
+  END
+
+  LAYER
+    NAME "ortho"
+    TYPE RASTER
+    DATA "ortho_rgb_0p5m.tif"
+    PROJECTION "init=epsg:32643" END
+    METADATA "ows_title" "Orthophoto 0.5 m (synthetic)" END
+  END
+
+  LAYER
+    NAME "parcel"
+    TYPE POLYGON
+    CONNECTIONTYPE POSTGIS
+    CONNECTION "host=localhost dbname=lrmis user=gis password=gis port=5432"
+    DATA "geom FROM (SELECT parcel_id, khasra_no, khewat_no, land_use, round(ST_Area(geom)::numeric,1) AS area_m2, geom FROM lrmis.parcel WHERE valid_to IS NULL) AS p USING UNIQUE parcel_id USING SRID=32643"
+    PROJECTION "init=epsg:32643" END
+    TEMPLATE "ttt"                                   # makes the layer queryable (GetFeatureInfo)
+    TOLERANCE 0
+    LABELITEM "khasra_no"
+    METADATA
+      "ows_title"          "Current cadastral parcels"
+      "gml_include_items"  "all"
+      "wms_include_items"  "all"
+      "gml_featureid"      "parcel_id"
+      "wfs_enable_request" "*"
+      "oga_enable_request" "*"
+    END
+    CLASS
+      NAME "Parcel"
+      STYLE OUTLINECOLOR 255 225 77 WIDTH 1.5 END
+      LABEL
+        TYPE TRUETYPE  FONT "sans"  SIZE 8  COLOR 255 255 255  OUTLINECOLOR 0 0 0  OUTLINEWIDTH 2
+        MINSCALEDENOM 0  MAXSCALEDENOM 3000
+        POSITION CC  PARTIALS FALSE
+      END
+    END
+  END
+END

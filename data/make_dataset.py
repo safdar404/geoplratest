@@ -6,6 +6,7 @@ One demo mauza ("Nawan Kot", hadbast 421) laid out like a canal-colony village:
 killas split into 2-3 khasras. Everything is synthetic: no real owner or record.
 
 Outputs (data/mauza_421/):
+  parcels_utm43n.geojson, parcels_wgs84.geojson   the delivered parcels for web and .NET apps
   parcels.gpkg            layer "parcel"  (as delivered, with known QA errors)
                           layer "parcel_truth" (clean reference geometry)
                           layer "mauza"   (hadbast boundary)
@@ -325,6 +326,10 @@ def main() -> None:
     roads.to_file(gpkg, layer="road", engine="pyogrio")
     fac.to_file(gpkg, layer="facility", engine="pyogrio")
     (OUT / "qa_answer_key.json").write_text(json.dumps(key, indent=2))
+    # GeoJSON copies for web and .NET projects: UTM 43N (RFC 7946 says WGS 84, so the UTM one is named as such)
+    delivered.to_file(OUT / "parcels_utm43n.geojson", driver="GeoJSON", engine="pyogrio")
+    delivered.to_crs(4326).to_file(OUT / "parcels_wgs84.geojson", driver="GeoJSON", engine="pyogrio",
+                                   layer_options={"COORDINATE_PRECISION": 7})
     build_tables(truth, nodes)
     build_rasters(truth, roads)
     build_contractor_delivery(delivered)

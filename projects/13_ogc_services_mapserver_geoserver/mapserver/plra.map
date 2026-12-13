@@ -43,7 +43,7 @@ MAP
     NAME "parcel"
     TYPE POLYGON
     CONNECTIONTYPE POSTGIS
-    CONNECTION "host=localhost dbname=lrmis user=gis password=gis port=5432"
+    CONNECTION "dbname=lrmis user=gis password=gis port=5432"   # host from PGHOST (localhost, or "db" in docker compose)
     DATA "geom FROM (SELECT parcel_id, khasra_no, khewat_no, land_use, round(ST_Area(geom)::numeric,1) AS area_m2, geom FROM lrmis.parcel WHERE valid_to IS NULL) AS p USING UNIQUE parcel_id USING SRID=32643"
     PROJECTION "init=epsg:32643" END
     TEMPLATE "ttt"                                   # makes the layer queryable (GetFeatureInfo)

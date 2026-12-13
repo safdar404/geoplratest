@@ -32,7 +32,7 @@ def database():
 
 
 def mapserv(query: str) -> tuple[str, bytes]:
-    env = dict(os.environ, MAPSERVER_CONFIG_FILE=str(MS / "mapserver.conf"), REQUEST_METHOD="GET",
+    env = dict(os.environ, PGHOST=os.environ.get("PGHOST", "localhost"), MAPSERVER_CONFIG_FILE=str(MS / "mapserver.conf"), REQUEST_METHOD="GET",
                QUERY_STRING="map=PLRA&" + query)
     out = subprocess.run(["mapserv"], env=env, cwd=MS, capture_output=True, check=True).stdout
     head, _, body = out.partition(b"\r\n\r\n")
@@ -81,6 +81,7 @@ def test_mapproxy_wmts_tile():
     from mapproxy.wsgiapp import make_wsgi_app
     from werkzeug.test import Client
     os.environ["MAPSERVER_CONFIG_FILE"] = str(MS / "mapserver.conf")
+    os.environ.setdefault("PGHOST", "localhost")
     cwd = os.getcwd()
     os.chdir(MS)
     try:

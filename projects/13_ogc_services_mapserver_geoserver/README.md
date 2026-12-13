@@ -17,7 +17,7 @@ Only current parcel versions are published: the layer is an SQL view with `WHERE
 ```bash
 python ../10_postgis_lrmis_db/load_lrmis.py              # database first
 cd mapserver
-export MAPSERVER_CONFIG_FILE=$PWD/mapserver.conf
+export MAPSERVER_CONFIG_FILE=$PWD/mapserver.conf PGHOST=localhost   # PGHOST tells the PostGIS layer where the database is
 # WMS image straight from the CLI (CGI mode)
 QUERY_STRING="map=PLRA&SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ortho,parcel&STYLES=&CRS=EPSG:32643&BBOX=431200,3492400,431870,3493003&WIDTH=800&HEIGHT=720&FORMAT=image/png" REQUEST_METHOD=GET mapserv > map.cgi
 # WMTS / TMS / demo page on http://localhost:8081

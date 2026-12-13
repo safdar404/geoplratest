@@ -1,0 +1,42 @@
+# The whole stack:  docker compose up --build
+#   http://localhost:8000/            LRMIS parcel platform (flagship B) + API docs at /docs
+#   http://localhost:8081/?map=PLRA&SERVICE=WMS&REQUEST=GetCapabilities   MapServer WMS/WFS (project 13)
+#   http://localhost:8082/api/v1/health   C#/.NET parcel API (project 15)
+# Demo passwords only: use Docker secrets or a vault in production.
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment: {POSTGRES_DB: lrmis, POSTGRES_USER: gis, POSTGRES_PASSWORD: gis}
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gis -d lrmis"]
+      interval: 5s
+      retries: 20
+
+  loader:
+    build: {context: ., dockerfile: docker/loader.Dockerfile}
+    depends_on: {db: {condition: service_healthy}}
+    restart: "no"
+
+  platform:
+    build: {context: ., dockerfile: docker/platform.Dockerfile}
+    ports: ["8000:8000"]
+    depends_on: {loader: {condition: service_completed_successfully}}
+
+  mapserver:
+    image: camptocamp/mapserver:8.0
+    environment: {MAPSERVER_CONFIG_FILE: /srv/mapserver.conf}
+    volumes:
+      - ./docker/mapserver.conf:/srv/mapserver.conf:ro
+      - ./projects/13_ogc_services_mapserver_geoserver/mapserver:/srv/mapserver:ro
+      - ./data/mauza_421:/data/mauza_421:ro           # the mapfile's SHAPEPATH resolves here
+    ports: ["8081:8080"]
+    depends_on: {loader: {condition: service_completed_successfully}}
+
+  dotnet-api:
+    build: {context: ., dockerfile: docker/dotnet.Dockerfile}
+    ports: ["8082:8080"]
+
+volumes:
+  pgdata: {}

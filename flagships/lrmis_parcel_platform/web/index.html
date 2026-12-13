@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LRMIS parcel platform (demo)</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: record-centre workstation; IDEA: the patwari's register beside the map, every action a real API call;
+   PICTURE: map over the orthophoto; COLOUR and TYPE: night palette, cyan selection, magenta errors, lime approvals; Red Hat;
+   LAYOUT: header with role switch, map left, console right with tabs; stacks under 900px */
+:root{color-scheme:dark;--bg:#070b18;--panel:#0e1630;--panel2:#141f40;--ink:#eef3ff;--mute:#9aa9cc;--line:#24345f;--cyan:#22d3ee;--lime:#a3e635;--mag:#ff2e88;--amber:#fbbf24}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{padding:10px 16px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+h1{font:800 20px/1.1 "Red Hat Display",sans-serif;margin:0}
+header p{margin:0;font-size:13px;color:var(--mute);flex:1 1 240px}
+button,select,input{font:inherit;font-size:15px;color:inherit}
+button{min-height:42px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);cursor:pointer}
+button.pri{background:var(--cyan);color:#03141c;border-color:var(--cyan);font-weight:700}
+button.ok{background:var(--lime);color:#132000;border-color:var(--lime);font-weight:700}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:none}
+.seg button[aria-pressed=true]{background:var(--cyan);color:#03141c;font-weight:700}
+main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr);min-height:0}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:55% auto;overflow:auto}}
+#map{min-height:300px;background:#0b1020}
+.leaflet-container{font:inherit}
+.leaflet-tooltip.kl{background:none;border:0;box-shadow:none;color:#fff;font:700 11px "Red Hat Text";text-shadow:0 0 3px #000,0 0 6px #000;padding:0}
+.leaflet-tooltip.kl::before{display:none}.lbl-off .leaflet-tooltip.kl{display:none}
+aside{border-left:1px solid var(--line);background:var(--panel);display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}
+.tabs{display:flex;border-bottom:1px solid var(--line);overflow-x:auto}
+.tab{border:0;border-radius:0;background:none;border-bottom:3px solid transparent;color:var(--mute);white-space:nowrap}
+.tab[aria-selected=true]{border-color:var(--cyan);color:var(--ink);font-weight:700}
+.pane{padding:14px;overflow:auto}
+h2{font:800 22px "Red Hat Display",sans-serif;margin:0 0 4px}
+h3{font:800 15px "Red Hat Display",sans-serif;margin:14px 0 6px;color:var(--cyan)}
+.small{font-size:13px;color:var(--mute)}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;margin:8px 0;font-size:15px}dt{color:var(--mute)}dd{margin:0}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:500;font-size:13px}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.iss{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.iss li{border:1px solid var(--line);border-left:5px solid var(--mag);border-radius:8px;padding:6px 8px;font-size:14px;background:var(--panel2);cursor:pointer}
+.iss li.warning{border-left-color:var(--amber)}
+.fld{display:grid;gap:4px;margin:10px 0;font-size:14px}
+.fld input,.fld select{min-height:42px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.fld input[type=range]{accent-color:var(--mag);min-height:30px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.checks{list-style:none;padding:0;font-size:14px}.pass{color:var(--lime)}.fail{color:var(--mag)}
+.log{font:13px/1.4 ui-monospace,monospace;list-style:none;padding:0;margin:0;display:grid;gap:4px}
+.log b{display:inline-block;min-width:2.6em}.s2{color:var(--lime)}.s4{color:var(--amber)}.s5{color:var(--mag)}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:99px;border:1px solid var(--line)}
+.banner{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>LRMIS parcel platform</h1>
+  <p>Demo · PostGIS + FastAPI + Leaflet · synthetic mauza 421 · by Muhammad Safdar</p>
+  <div class="seg" role="group" aria-label="Signed in as">
+    <button data-role="public" aria-pressed="true">Public</button><button data-role="patwari" aria-pressed="false">Patwari</button><button data-role="officer" aria-pressed="false">Officer</button>
+  </div>
+</header>
+<main>
+  <div id="map" role="application" aria-label="Parcel map"></div>
+  <aside>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-t="rec" aria-selected="true">Record</button><button class="tab" role="tab" data-t="qa" aria-selected="false">QA</button><button class="tab" role="tab" data-t="mut" aria-selected="false">Intiqal</button><button class="tab" role="tab" data-t="log" aria-selected="false">API log</button>
+    </div>
+    <div class="pane" id="t-rec"><p class="small">Tap a parcel to load its record from the API.</p></div>
+    <div class="pane" id="t-qa" hidden></div>
+    <div class="pane" id="t-mut" hidden></div>
+    <div class="pane" id="t-log" hidden><p class="small">Every request this page makes, with its HTTP status.</p><ul class="log" id="log"></ul></div>
+  </aside>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const KEYS = {patwari: 'patwari-demo-key', officer: 'officer-demo-key'};
+const MAUZA = 421, MARLA = 505.857 / 20;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const km = m => { const t = Math.round(m / MARLA); return `${Math.floor(t / 20)} kanal ${t % 20} marla`; };
+let role = 'public', current = null, mut = null, qaLayer = null, partsLayer = null;
+
+async function api(method, path, body) {
+  const headers = {'Content-Type': 'application/json'};
+  if (KEYS[role]) headers['X-API-Key'] = KEYS[role];
+  const r = await fetch(path, {method, headers, body: body ? JSON.stringify(body) : undefined});
+  const data = r.headers.get('content-type')?.includes('json') ? await r.json() : null;
+  $('#log').insertAdjacentHTML('afterbegin', `<li><b class="s${String(r.status)[0]}">${r.status}</b> ${method} ${esc(path)}${data && data.detail ? ' · ' + esc(typeof data.detail === 'string' ? data.detail : JSON.stringify(data.detail)) : ''}</li>`);
+  if (!r.ok) throw new Error(data && data.detail ? (typeof data.detail === 'string' ? data.detail : 'invalid input') : r.statusText);
+  return data;
+}
+const tab = t => { $$('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t)); ['rec', 'qa', 'mut', 'log'].forEach(k => $('#t-' + k).hidden = k !== t); };
+$$('.tab').forEach(b => b.onclick = () => { tab(b.dataset.t); if (b.dataset.t === 'qa') loadQA(); if (b.dataset.t === 'mut') renderMut(); });
+$$('[data-role]').forEach(b => b.onclick = () => { role = b.dataset.role; $$('[data-role]').forEach(x => x.setAttribute('aria-pressed', x === b)); renderMut(); if (current) showRecord(current, false); });
+
+const map = L.map('map', {zoomSnap: .25, attributionControl: false, maxZoom: 21});
+L.control.scale({imperial: false}).addTo(map);
+const USE = {cultivated: '#a3e635', orchard: '#10b981', abadi: '#fb923c', banjar: '#fde047'};
+let parcels = null;
+const style = f => ({color: f.properties.khasra_no === current ? '#22d3ee' : '#ffe14d', weight: f.properties.khasra_no === current ? 4 : 1.3,
+                     fillColor: USE[f.properties.land_use] || '#888', fillOpacity: f.properties.khasra_no === current ? .25 : .06});
+
+async function loadParcels(fit) {
+  const fc = await api('GET', `/api/v1/mauza/${MAUZA}/parcels`);
+  if (parcels) map.removeLayer(parcels);
+  parcels = L.geoJSON(fc, {style, onEachFeature: (f, l) => {
+    l.bindTooltip(esc(f.properties.khasra_no.split('//')[1]), {permanent: true, direction: 'center', className: 'kl'});
+    l.on('click', () => showRecord(f.properties.khasra_no));
+  }}).addTo(map);
+  if (fit) map.fitBounds(parcels.getBounds(), {padding: [10, 10]});
+}
+map.on('zoomend', () => document.body.classList.toggle('lbl-off', map.getZoom() < 17.5));
+
+async function showRecord(khasra, switchTab = true) {
+  current = khasra; parcels && parcels.setStyle(style); if (switchTab) tab('rec');
+  try {
+    const p = await api('GET', `/api/v1/mauza/${MAUZA}/parcels/${khasra}`);
+    const diff = (p.area_m2 - p.record_area_m2) / p.record_area_m2 * 100;
+    $('#t-rec').innerHTML = `<h2>Khasra ${esc(p.khasra_no)}</h2>
+      <dl><dt>Khewat / khatauni</dt><dd>${p.khewat_no > 0 ? p.khewat_no + ' / ' + p.khatauni_no : '<span class="fail">not linked</span>'}</dd>
+      <dt>Cultivation</dt><dd>${esc(p.cultivation || '–')}</dd><dt>Land use</dt><dd>${esc(p.land_use)}</dd>
+      <dt>Map area</dt><dd>${km(p.area_m2)} · ${Math.round(p.area_m2).toLocaleString()} m²</dd>
+      <dt>Record area</dt><dd>${km(p.record_area_m2)} <span class="${Math.abs(diff) > 5 ? 'fail' : 'pass'}">(${diff >= 0 ? '+' : ''}${diff.toFixed(1)}%)</span></dd>
+      <dt>Valid from</dt><dd>${esc(p.valid_from)}</dd></dl>
+      <h3>Owners</h3>${p.owners.length ? `<table><thead><tr><th>Owner</th><th>Share</th><th>Area</th></tr></thead><tbody>${p.owners.map(o =>
+        `<tr><td>${esc(o.name)} ${esc(o.parentage || '')}</td><td class="n">${o.share_num}/${o.share_den}</td><td class="n">${km(o.share_m2)}</td></tr>`).join('')}</tbody></table>` : '<p class="small">No owners in the register.</p>'}
+      <h3>History of this killa</h3><table><thead><tr><th>Khasra</th><th>From</th><th>To</th><th>Intiqal</th></tr></thead><tbody>${p.history.map(h =>
+        `<tr><td>${esc(h.khasra_no)}</td><td>${esc(h.valid_from)}</td><td>${esc(h.valid_to || 'current')}</td><td>${esc(h.intiqal_no || '')}</td></tr>`).join('')}</tbody></table>
+      <div class="row"><button class="pri" id="openMut" ${role !== 'patwari' ? 'disabled' : ''}>Open intiqal</button></div>
+      ${role !== 'patwari' ? '<p class="small">Sign in as Patwari to open an intiqal.</p>' : ''}`;
+    const ob = $('#openMut');
+    if (ob) ob.onclick = () => openMut(p);
+  } catch (e) { $('#t-rec').innerHTML = `<p class="fail">${esc(e.message)}</p>`; }
+}
+
+async function loadQA() {
+  const rows = await api('GET', `/api/v1/mauza/${MAUZA}/qa`);
+  if (qaLayer) map.removeLayer(qaLayer);
+  qaLayer = L.geoJSON({type: 'FeatureCollection', features: rows.map(r => ({type: 'Feature', geometry: r.geometry, properties: r}))},
+    {style: f => ({color: f.properties.severity === 'error' ? '#ff2e88' : '#fbbf24', weight: 3, fillOpacity: .45})}).addTo(map);
+  $('#t-qa').innerHTML = `<h2>${rows.length} QA issues</h2><p class="small">From lrmis.qa_report() in PostGIS. Tap an issue to zoom.</p>
+    <ul class="iss">${rows.map((r, i) => `<li class="${r.severity}" data-i="${i}"><b>${esc(r.rule)}</b> ${esc(r.khasra_no || '')} · ${esc(r.detail)}</li>`).join('')}</ul>`;
+  $$('#t-qa li').forEach(li => li.onclick = () => map.fitBounds(L.geoJSON(rows[+li.dataset.i].geometry).getBounds(), {padding: [80, 80], maxZoom: 19}));
+}
+
+async function openMut(p) {
+  try {
+    const r = await api('POST', '/api/v1/mutations', {mauza: MAUZA, khasra_no: p.khasra_no});
+    mut = {no: r.intiqal_no, parcel: p, step: 'open'};
+    tab('mut'); renderMut();
+  } catch (e) { alertBox(e.message); }
+}
+function alertBox(msg) { $('#t-mut').insertAdjacentHTML('afterbegin', `<p class="banner fail">${esc(msg)}</p>`); tab('mut'); }
+
+function renderMut() {
+  const el = $('#t-mut');
+  if (!mut) { el.innerHTML = '<p class="small">Open a parcel record and choose “Open intiqal” (as Patwari).</p>'; return; }
+  const p = mut.parcel, isP = role === 'patwari', isO = role === 'officer';
+  el.innerHTML = `<h2>Intiqal ${mut.no}</h2><p class="small">Khasra ${esc(p.khasra_no)} · status <span class="tag">${esc(mut.step)}</span> · ${mut.step === 'approved' ? 'published; lock released' : 'parcel locked in the database'}</p>
+    ${mut.step === 'open' ? `
+      <h3>Taqseem (partition)</h3>
+      <label class="fld">Part 1 share: <b id="sv">50%</b><input type="range" id="share" min="10" max="90" value="50" ${isP ? '' : 'disabled'}></label>
+      <div class="row"><button class="pri" id="split" ${isP ? '' : 'disabled'}>Draft split</button></div>
+      <h3>or Bay (sale)</h3>
+      <label class="fld">Seller<select id="seller" ${isP ? '' : 'disabled'}>${p.owners.map(o => `<option value="${o.owner_id}">${esc(o.name)} · ${o.share_num}/${o.share_den}</option>`).join('')}</select></label>
+      <label class="fld">Buyer name<input id="buyer" placeholder="Ahmad Raza" ${isP ? '' : 'disabled'}></label>
+      <label class="fld">Buyer parentage<input id="parent" placeholder="s/o Mukhtar Ahmad" ${isP ? '' : 'disabled'}></label>
+      <div class="row"><button class="pri" id="sale" ${isP && p.owners.length ? '' : 'disabled'}>Record sale</button></div>` : ''}
+    ${mut.parts ? `<h3>Draft parts</h3><table><tbody>${mut.parts.map(x => `<tr><td>${esc(x.khasra_no)}</td><td class="n">${km(x.area_m2)}</td><td class="n">${x.area_m2} m²</td></tr>`).join('')}</tbody></table>` : ''}
+    ${['drafted', 'qa_failed'].includes(mut.step) ? `<div class="row"><button class="pri" id="runqa">Run mutation QA</button></div>` : ''}
+    ${mut.checks ? `<ul class="checks">${Object.entries(mut.checks).map(([k, v]) => `<li class="${v ? 'pass' : 'fail'}">${v ? '✓' : '✗'} ${esc(k.replaceAll('_', ' '))}</li>`).join('')}</ul>` : ''}
+    ${mut.step === 'qa_passed' ? `<div class="row"><button class="ok" id="approve" ${isO ? '' : 'disabled'}>Approve and publish</button></div>
+      ${isO ? '' : '<p class="small">Switch to Officer to approve. The database also refuses approval by the person who opened it.</p>'}` : ''}
+    ${mut.step === 'approved' ? `<p class="banner pass">Approved. ${mut.result && mut.result.new_khasras ? 'New khasras: ' + mut.result.new_khasras.map(esc).join(', ') + '. The parent is retired with its history kept.' : 'Ownership updated in the register.'}</p>` : ''}`;
+  const share = $('#share'); if (share) share.oninput = () => $('#sv').textContent = share.value + '%';
+  const on = (id, fn) => { const b = $('#' + id); if (b) b.onclick = () => fn().catch(e => alertBox(e.message)); };
+  on('split', async () => {
+    mut.parts = await api('POST', `/api/v1/mutations/${mut.no}/split`, {share: +share.value / 100});
+    const m = await api('GET', `/api/v1/mutations/${mut.no}`);
+    if (partsLayer) map.removeLayer(partsLayer);
+    partsLayer = L.geoJSON({type: 'FeatureCollection', features: m.parts.map((x, i) => ({type: 'Feature', geometry: x.geometry, properties: {i}}))},
+      {style: f => ({color: f.properties.i ? '#22d3ee' : '#a3e635', weight: 3, dashArray: '6 4', fillOpacity: .3})}).addTo(map);
+    map.fitBounds(partsLayer.getBounds(), {padding: [80, 80], maxZoom: 19});
+    mut.step = 'drafted'; renderMut();
+  });
+  on('sale', async () => {
+    await api('POST', `/api/v1/mutations/${mut.no}/sale`, {seller_owner_id: +$('#seller').value, buyer_name: $('#buyer').value, buyer_parentage: $('#parent').value});
+    mut.step = 'drafted'; renderMut();
+  });
+  on('runqa', async () => {
+    const r = await api('POST', `/api/v1/mutations/${mut.no}/qa`);
+    mut.checks = r.checks; mut.step = r.passed ? 'qa_passed' : 'qa_failed'; renderMut();
+  });
+  on('approve', async () => {
+    mut.result = await api('POST', `/api/v1/mutations/${mut.no}/approve`);
+    mut.step = 'approved';
+    if (partsLayer) { map.removeLayer(partsLayer); partsLayer = null; }
+    await loadParcels(false);
+    renderMut();
+    if (mut.result.new_khasras) showRecord(mut.result.new_khasras[0]).then(() => tab('mut'));
+  });
+}
+
+(async () => {
+  const b = await (await fetch('/assets/ortho_3857.json')).json();
+  L.imageOverlay('/assets/ortho_3857.jpg', [[b.south, b.west], [b.north, b.east]]).addTo(map);
+  await loadParcels(true);
+  document.body.classList.toggle('lbl-off', map.getZoom() < 17.5);
+  window.__ready = true;
+})().catch(e => { $('#t-rec').innerHTML = `<p class="fail">Cannot reach the API: ${esc(e.message)}</p>`; });
+}
+</script>
+</body>
+</html>

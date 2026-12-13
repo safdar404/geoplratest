@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PLRA GeoStack · web map demos</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;background:#070b18;color:#eef3ff;font:16px/1.55 system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:40px 20px}
+h1{font-size:clamp(28px,4vw,42px);margin:0 0 8px}
+p{color:#9aa9cc;max-width:65ch}
+ul{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:24px 0}
+a.card{display:block;padding:16px;border:1px solid #24345f;border-radius:14px;background:#0e1630;color:inherit;text-decoration:none}
+a.card:hover,a.card:focus-visible{border-color:#22d3ee;outline:none}
+a.card b{display:block;font-size:18px;color:#22d3ee}
+a.card span{font-size:14px;color:#9aa9cc}
+footer a{color:#a3e635}
+</style>
+</head>
+<body>
+<main>
+  <h1>PLRA GeoStack: web map demos</h1>
+  <p>GIS developer portfolio by Muhammad Safdar. Four web maps on one synthetic Punjab mauza (not real land records). The full set of 19 projects and 2 flagship apps is in the repository.</p>
+  <ul>
+    <li><a class="card" href="projects/16_leaflet_citizen_viewer/"><b>Citizen parcel finder</b><span>Leaflet · search by khasra or khewat, tap to identify, measure</span></a></li>
+    <li><a class="card" href="projects/17_openlayers_utm_survey/"><b>UTM survey and digitising</b><span>OpenLayers in EPSG:32643 · snapping, area in kanal-marla</span></a></li>
+    <li><a class="card" href="projects/18_maplibre_crop_analytics/"><b>3D crop analytics</b><span>MapLibre GL / Mapbox GL JS · parcels extruded by NDVI</span></a></li>
+    <li><a class="card" href="projects/19_arcgis_maps_sdk_viewer/"><b>Cadastre viewer</b><span>ArcGIS Maps SDK for JavaScript · Arcade popups, feature table</span></a></li>
+  </ul>
+  <footer><a href="https://github.com/safdar404/geoplratest">Source and README on GitHub</a></footer>
+</main>
+</body>
+</html>

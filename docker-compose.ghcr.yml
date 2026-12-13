@@ -1,0 +1,26 @@
+# Test-GeoStack from the published images: nothing to build.
+#   docker compose -f docker-compose.ghcr.yml up -d          then open http://localhost:8501
+#   docker compose -f docker-compose.ghcr.yml down -v        stop and remove everything
+# Uses the PostGIS image plus the two images that GitHub Actions publishes on every push to main.
+name: test-geostack
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment: {POSTGRES_DB: lrmis, POSTGRES_USER: gis, POSTGRES_PASSWORD: gis}   # demo password only
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U gis -d lrmis"], interval: 5s, retries: 20}
+    volumes: [pgdata:/var/lib/postgresql/data]
+
+  loader:
+    image: ghcr.io/safdar404/test-geostack-loader:latest
+    environment: {PG_DSN: "dbname=lrmis user=gis password=gis host=db"}
+    depends_on: {db: {condition: service_healthy}}
+
+  app:
+    image: ghcr.io/safdar404/test-geostack:latest
+    environment: {PG_DSN: "dbname=lrmis user=gis password=gis host=db"}
+    ports: ["8501:8501"]
+    depends_on: {loader: {condition: service_completed_successfully}}
+    restart: unless-stopped
+
+volumes:
+  pgdata:

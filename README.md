@@ -16,6 +16,17 @@ Every map opens **fitted to its data** and has a **header bar**: the Test-GeoSta
 
 `streamlit_app.py` puts every project on one site: maps over the orthophoto, the QA tools, a live intiqal workflow against PostGIS, live WMS/WFS from MapServer, the four web map libraries and the code of the licensed-software projects.
 
+**Ready-made Docker images** (built and published by GitHub Actions on every push, then pulled and smoke-tested with PostGIS and MapServer):
+
+```bash
+# App only, nothing to build (all pages except the live database ones)
+docker run -d --name test-geostack -p 8501:8501 ghcr.io/safdar404/test-geostack:latest
+
+# Whole stack from the published images: PostGIS + data loader + app  →  http://localhost:8501
+curl -O https://raw.githubusercontent.com/safdar404/geoplratest/main/docker-compose.ghcr.yml
+docker compose -f docker-compose.ghcr.yml up -d
+```
+
 | Way to run | Command | What works |
 | --- | --- | --- |
 | Docker, whole stack | `docker compose up --build streamlit` → http://localhost:8501 | everything, including the PostGIS and MapServer pages |

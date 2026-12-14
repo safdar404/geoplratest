@@ -70,8 +70,11 @@ p b{color:#fff}.by{color:#FFD84D;font-weight:600;font-size:.9rem;margin-top:.8re
 .maplibregl-ctrl-attrib{background:rgba(11,24,38,.6)!important;font-size:10px}
 .maplibregl-ctrl-attrib a,.maplibregl-ctrl-attrib-inner{color:#8FA5B3!important}
 .maplibregl-ctrl-bottom-right{top:44px;bottom:auto}
-@media (max-width:860px){#globe{left:0}.text{left:12px;right:12px;width:auto;top:16px;transform:none;padding:18px 20px}
-  h1{font-size:1.7rem}.step{left:14px;right:14px;max-width:none}}
+@media (max-width:860px){#globe{left:0}.live{display:none}
+  .text{left:12px;right:12px;width:auto;top:12px;transform:none;padding:14px 16px;background:rgba(11,24,38,.6)}
+  .text p{font-size:.82rem;line-height:1.45;margin-bottom:.3rem}.text .by{font-size:.78rem;margin-top:.4rem}
+  h1:after{width:80px;height:3px;margin-top:.4rem}
+  h1{font-size:1.35rem;margin-bottom:.4rem}.step{bottom:24px;padding:7px 11px;font-size:.8rem;left:14px;right:14px;max-width:none}}
 </style></head><body><div class="hero">
 <div id="globe"></div>
 <div class="text">

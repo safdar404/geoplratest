@@ -1,4 +1,4 @@
-"""Home hero: a live 3D globe (CesiumJS) streaming Esri World Imagery, touring the real demo mauza.
+"""Home hero: a live 3D globe (MapLibre GL JS globe projection) streaming Esri World Imagery, touring the real demo mauza.
 
 The globe flies from orbit to Punjab, lands on Mauza 421 near Lahore and draws the app's own data on the
 imagery: parcels extruded by land use, the planted QA errors, crop colours and the road network."""
@@ -9,7 +9,7 @@ import streamlit.components.v1 as components
 
 from gisapp.common import CROP_COLOURS, PARCEL_LINE, USE_COLOURS
 
-CESIUM = "https://cdn.jsdelivr.net/npm/cesium@1.123.0/Build/Cesium/"
+LIB = "https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/"
 IMAGERY = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
 
 
@@ -28,18 +28,18 @@ def hero_globe(p: gpd.GeoDataFrame, roads: gpd.GeoDataFrame, key: list, height: 
     data = {"parcels": parcels, "roads": rd, "centre": [(minx + maxx) / 2, (miny + maxy) / 2],
             "use": USE_COLOURS, "crop": CROP_COLOURS, "line": PARCEL_LINE,
             "n": len(p), "nerr": len(key), "nroad": len(rd)}
-    components.html(HTML.replace("__CESIUM__", CESIUM).replace("__IMAGERY__", IMAGERY)
+    components.html(HTML.replace("__LIB__", LIB).replace("__IMAGERY__", IMAGERY)
                     .replace("__DATA__", json.dumps(data)), height=height)
 
 
 HTML = r"""<!doctype html><html><head><meta charset="utf-8">
-<link href="__CESIUM__Widgets/widgets.css" rel="stylesheet">
+<link href="__LIB__maplibre-gl.css" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<script src="__CESIUM__Cesium.js"></script>
+<script src="__LIB__maplibre-gl.js"></script>
 <style>
 html,body{margin:0;height:100%;background:transparent;font-family:'Public Sans',system-ui,sans-serif;overflow:hidden}
 .hero{position:relative;height:100%;border-radius:10px;overflow:hidden;background:#0B1826}
-#globe{position:absolute;top:0;bottom:0;left:36%;right:0}
+#globe{position:absolute;top:0;bottom:0;left:36%;right:0;background:#0B1826}
 .text{position:absolute;z-index:2;left:0;top:0;bottom:0;width:44%;box-sizing:border-box;padding:34px 36px;
   display:flex;flex-direction:column;justify-content:center;color:#fff;pointer-events:none}
 h1{font-size:2.35rem;font-weight:700;line-height:1.15;margin:0 0 .7rem;letter-spacing:-.01em}
@@ -55,10 +55,10 @@ p b{color:#fff}.by{color:#FFD84D;font-weight:600;font-size:.9rem;margin-top:.8re
   border-radius:20px;padding:4px 10px}.live:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;
   background:#4ADE80;margin-right:6px;animation:pulse 1.6s infinite}
 @keyframes pulse{50%{opacity:.3}}
-.cesium-viewer-bottom{left:auto!important;right:18px;bottom:auto!important;top:44px}
-.cesium-credit-textContainer,.cesium-credit-textContainer a{color:#8FA5B3!important;font-size:10px}
-.cesium-credit-logoContainer{display:none!important}
-@media (max-width:860px){#globe{left:0}.text{width:100%;background:rgba(11,24,38,.72);padding:24px}
+.maplibregl-ctrl-attrib{background:rgba(11,24,38,.6)!important;font-size:10px}
+.maplibregl-ctrl-attrib a,.maplibregl-ctrl-attrib-inner{color:#8FA5B3!important}
+.maplibregl-ctrl-bottom-right{top:44px;bottom:auto}
+@media (max-width:860px){#globe{left:0}.text{width:100%;background:rgba(11,24,38,.55);padding:24px}
   h1{font-size:1.7rem}.step{left:14px;right:14px;max-width:none}}
 </style></head><body><div class="hero">
 <div id="globe"></div>
@@ -75,24 +75,39 @@ p b{color:#fff}.by{color:#FFD84D;font-weight:600;font-size:.9rem;margin-top:.8re
 </div>
 <script>
 const D = __DATA__;
-const C = Cesium, deg = C.Math.toRadians, sleep = ms => new Promise(r => setTimeout(r, ms));
-const viewer = new C.Viewer("globe", {
-  baseLayer: new C.ImageryLayer(new C.UrlTemplateImageryProvider({url: "__IMAGERY__", maximumLevel: 19,
-    credit: "Imagery: Esri, Maxar, Earthstar Geographics"})),
-  animation: false, timeline: false, baseLayerPicker: false, geocoder: false, homeButton: false, sceneModePicker: false,
-  navigationHelpButton: false, fullscreenButton: false, infoBox: false, selectionIndicator: false,
-  skyBox: false, contextOptions: {webgl: {alpha: true}}});
-const scene = viewer.scene;
-scene.backgroundColor = C.Color.TRANSPARENT;
-scene.skyAtmosphere.show = true;
-scene.globe.showGroundAtmosphere = true;
-scene.globe.maximumScreenSpaceError = 1.5;
-scene.screenSpaceCameraController.enableZoom = false;   // page scroll keeps working; drag still rotates
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const [cx, cy] = D.centre;
+const H = {abadi: 14, orchard: 7, cultivated: 2.5, banjar: 1};
+const parcels = {type: "FeatureCollection", features: D.parcels.map(q => ({type: "Feature",
+  properties: {use: D.use[q.use] || "#6BA644", crop: D.crop[q.crop] || D.use[q.use] || "#6BA644",
+               err: q.err ? 1 : 0, h: q.err ? 22 : (H[q.use] || 2)},
+  geometry: {type: "MultiPolygon", coordinates: q.rings.map(r => [r])}}))};
+const roads = {type: "FeatureCollection", features: D.roads.map(c => ({type: "Feature", properties: {},
+  geometry: {type: "LineString", coordinates: c}}))};
+
+const map = new maplibregl.Map({container: "globe", center: [cx - 70, 20], zoom: 1.3, pitch: 0,
+  scrollZoom: false, attributionControl: {compact: true}, maxPitch: 75, fadeDuration: 0,
+  style: {version: 8, projection: {type: "globe"},
+    sky: {"atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 1, 5, 1, 8, 0]},
+    sources: {
+      esri: {type: "raster", tileSize: 256, maxzoom: 19,
+             tiles: ["__IMAGERY__"], attribution: "Imagery © Esri, Maxar, Earthstar Geographics"},
+      parcels: {type: "geojson", data: parcels}, roads: {type: "geojson", data: roads}},
+    layers: [
+      {id: "bg", type: "background", paint: {"background-color": "#0B1826"}},
+      {id: "esri", type: "raster", source: "esri"},
+      {id: "roads", type: "line", source: "roads", layout: {visibility: "none", "line-cap": "round"},
+       paint: {"line-color": "#F4F6F5", "line-width": 5, "line-blur": 1}},
+      {id: "parcel-3d", type: "fill-extrusion", source: "parcels", layout: {visibility: "none"},
+       paint: {"fill-extrusion-color": ["get", "use"], "fill-extrusion-height": ["get", "h"], "fill-extrusion-opacity": .8}},
+      {id: "parcel-line", type: "line", source: "parcels", layout: {visibility: "none"},
+       paint: {"line-color": D.line, "line-width": 1.6}}]}});
+map.dragRotate.enable();
 
 const STEPS = [
   ["Earth", "Esri World Imagery streamed onto a 3D globe"],
   ["Punjab, Pakistan", "From orbit to the province, tile by tile"],
-  ["Lahore", "Real 0.5 m class imagery of the mauza's surroundings"],
+  ["Lahore", "Real high-resolution imagery around the demo mauza"],
   ["01 Parcel QA", D.n + " khasras of Mauza 421, extruded by land use, cadastral-yellow boundaries"],
   ["Planted errors", D.nerr + " errors (overlap, gap, invalid geometry, area mismatch...) that every QA tool must find"],
   ["05 Crop monitoring", "The same parcels coloured by crop, as the Rasterio NDVI page classifies them"],
@@ -105,65 +120,41 @@ function show(i) {
   setTimeout(() => { step.innerHTML = "<b>" + STEPS[i][0] + "</b>" + STEPS[i][1]; step.style.opacity = 1; }, 300);
   [...dots.children].forEach((d, j) => d.classList.toggle("on", j <= i));
 }
-
-// The app's own data, drawn on the imagery
-const H = {abadi: 14, orchard: 7, cultivated: 2.5, banjar: 1};
-const col = (hex, a) => C.Color.fromCssColorString(hex).withAlpha(a);
-const parcels = [];
-for (const q of D.parcels) for (const ring of q.rings) {
-  const h = q.err ? 22 : (H[q.use] || 2);
-  const flat = ring.flat();
-  const fill = viewer.entities.add({show: false, polygon: {hierarchy: C.Cartesian3.fromDegreesArray(flat),
-    height: 0, extrudedHeight: h, material: col(D.use[q.use] || "#6BA644", .72)}});
-  const edge = viewer.entities.add({show: false, polyline: {positions: C.Cartesian3.fromDegreesArrayHeights(
-    ring.flatMap(([x, y]) => [x, y, h + .3])), width: 1.6, material: col(D.line, .95)}});
-  parcels.push({q, fill, edge});
-}
-const roads = D.roads.map(r => viewer.entities.add({show: false, polyline: {positions:
-  C.Cartesian3.fromDegreesArrayHeights(r.flatMap(([x, y]) => [x, y, 4])), width: 5,
-  material: new C.PolylineGlowMaterialProperty({glowPower: .25, color: C.Color.fromCssColorString("#F4F6F5")})}}));
 function paint(mode) {
-  for (const {q, fill, edge} of parcels) {
-    fill.show = edge.show = mode !== "off";
-    if (mode === "off") continue;
-    let c = D.use[q.use] || "#6BA644", a = .72;
-    if (mode === "crop") c = D.crop[q.crop] || c;
-    if (mode === "err") { c = q.err ? "#E5484D" : c; a = q.err ? .9 : .35; }
-    fill.polygon.material = col(c, a);
-    edge.polyline.material = col(q.err && mode === "err" ? "#FFFFFF" : D.line, .95);
-  }
+  const vis = mode === "off" ? "none" : "visible";
+  ["parcel-3d", "parcel-line"].forEach(l => map.setLayoutProperty(l, "visibility", vis));
+  if (mode === "off") return;
+  const colour = mode === "crop" ? ["get", "crop"] : mode === "err" ? ["case", ["==", ["get", "err"], 1], "#E5484D", ["get", "use"]] : ["get", "use"];
+  map.setPaintProperty("parcel-3d", "fill-extrusion-color", colour);
+  map.setPaintProperty("parcel-3d", "fill-extrusion-opacity", mode === "err" ? .9 : .8);
+  map.setPaintProperty("parcel-line", "line-color", mode === "err" ? ["case", ["==", ["get", "err"], 1], "#FFFFFF", D.line] : D.line);
 }
-
-const [cx, cy] = D.centre;
-let spinning = true;
-scene.postRender.addEventListener(() => { if (spinning) viewer.camera.rotate(C.Cartesian3.UNIT_Z, -0.0012); });
-const fly = (lon, lat, h, s, heading = 0, pitch = -90) => new Promise(done => viewer.camera.flyTo({
-  destination: C.Cartesian3.fromDegrees(lon, lat, h), duration: s,
-  orientation: {heading: deg(heading), pitch: deg(pitch), roll: 0}, complete: done, cancel: done}));
-async function orbit(ms, rangeM, pitch) {
-  const target = C.Cartesian3.fromDegrees(cx, cy, 0), t0 = performance.now();
+const fly = (opts, s) => new Promise(done => { map.once("moveend", done); map.flyTo({...opts, duration: s * 1000, essential: true}); });
+async function spin(ms) {
+  const t0 = performance.now();
+  while (performance.now() - t0 < ms) { const c = map.getCenter(); map.jumpTo({center: [c.lng + .25, c.lat]}); await sleep(16); }
+}
+async function orbit(ms, zoom, pitch) {
+  const b0 = map.getBearing(), t0 = performance.now();
   while (performance.now() - t0 < ms) {
     const k = (performance.now() - t0) / ms;
-    viewer.camera.lookAt(target, new C.HeadingPitchRange(deg(15 + 70 * k), deg(pitch), rangeM));
-    await sleep(16);
+    map.jumpTo({center: [cx, cy], zoom, pitch, bearing: b0 + 70 * k}); await sleep(16);
   }
-  viewer.camera.lookAtTransform(C.Matrix4.IDENTITY);
 }
-
 async function tour() {
   for (;;) {
-    paint("off"); roads.forEach(r => r.show = false);
-    viewer.camera.setView({destination: C.Cartesian3.fromDegrees(cx - 70, cy - 5, 2.1e7)});
-    spinning = true; show(0); await sleep(7000); spinning = false;
-    show(1); await fly(72.5, 30.8, 2.4e6, 4); await sleep(2200);
-    show(2); await fly(cx, cy - 0.02, 3.2e4, 4, 0, -70); await sleep(1800);
-    show(3); paint("use"); await orbit(7000, 1500, -38);
-    show(4); paint("err"); await orbit(6000, 1300, -45);
-    show(5); paint("crop"); await orbit(6000, 1500, -40);
-    show(6); paint("use"); roads.forEach(r => r.show = true); await orbit(6000, 1700, -55);
-    show(7); await orbit(5000, 2300, -60);
-    await fly(cx - 20, cy, 1.6e7, 4.5);
+    paint("off"); map.setLayoutProperty("roads", "visibility", "none");
+    map.jumpTo({center: [cx - 70, 20], zoom: 1.3, pitch: 0, bearing: 0});
+    show(0); await spin(7000);
+    show(1); await fly({center: [72.5, 30.8], zoom: 5.2, pitch: 20}, 4); await sleep(2000);
+    show(2); await fly({center: [cx, cy], zoom: 11.5, pitch: 40, bearing: 10}, 4); await sleep(1800);
+    show(3); paint("use"); await fly({center: [cx, cy], zoom: 16.4, pitch: 58, bearing: 20}, 3.5); await orbit(5000, 16.4, 58);
+    show(4); paint("err"); await orbit(6000, 16.6, 55);
+    show(5); paint("crop"); await orbit(6000, 16.4, 60);
+    show(6); paint("use"); map.setLayoutProperty("roads", "visibility", "visible"); await orbit(6000, 16.2, 50);
+    show(7); await orbit(5000, 15.8, 45);
+    await fly({center: [cx - 40, 20], zoom: 1.3, pitch: 0, bearing: 0}, 5);
   }
 }
-tour();
+map.on("load", tour);
 </script></body></html>"""

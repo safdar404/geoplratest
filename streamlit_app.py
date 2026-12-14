@@ -121,7 +121,7 @@ pages = {
     "Flagships": [st.Page(P + "flagship_qa.py", title="Cadastral QA pipeline", icon="🚀")],
     "More code": [st.Page(P + "more_code.py", title="ArcPy, SQL Server, Oracle, .NET, DevOps", icon="🧩")],
 }
-st.navigation(pages).run()
+st.navigation(pages, expanded=True).run()
 
 with st.sidebar:
     st.caption("Synthetic data only, not affiliated with PLRA  \n"

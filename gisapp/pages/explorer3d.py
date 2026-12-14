@@ -42,8 +42,8 @@ lo, hi = st.slider("NDVI range", -0.2, 1.0, (-0.2, 1.0), .01)
 
 f = p[p.land_use.isin(uses) & p.murabba.isin(mur) & p.ndvi_mean.between(lo, hi)]
 k = st.columns(5)
-k[0].metric("Parcels shown", f"{len(f)} / {len(p)}")
-k[1].metric("Area", f"{f.area_m2.sum() / 4046.86:.1f} acres")
+k[0].metric("Parcels shown", len(f), help=f"of {len(p)} in the mauza")
+k[1].metric("Area (acres)", f"{f.area_m2.sum() / 4046.86:.0f}")
 k[2].metric("Mean NDVI", f"{f.ndvi_mean.mean():.2f}" if len(f) else "–")
 k[3].metric("Khewats", f.khewat_no.nunique())
 k[4].metric("Mutations", int(f.drop_duplicates("khewat_no").mutations.sum()))

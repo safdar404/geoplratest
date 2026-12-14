@@ -47,6 +47,8 @@ if c3.button(t("reset"), width="stretch"):
     az.reset()
     st.rerun()
 
+if st.session_state.get("flash"):
+    st.success(st.session_state.pop("flash"))
 n_pending = sum(m["status"] not in ("Attested", "Rejected") for m in s["mutations"])
 k = st.columns(5)
 k[0].metric("Fards issued", s["fards"])
@@ -105,6 +107,8 @@ with tabs[0]:
             ch["paid"], ch["paid_at"] = True, az.now()
             az.log(user, ROLE, "Fard issued", ref, f"khewat {kh}, {purpose}, applicant {applicant}")
             st.session_state.last_fard = (pdf, ref)
+            st.session_state.flash = f"Fard {ref} issued. Download it in the Fard tab."
+            st.rerun()
         if st.session_state.get("last_fard"):
             pdf, ref = st.session_state.last_fard
             st.download_button(f"Download {ref}.pdf", pdf, f"{ref}.pdf", "application/pdf")
@@ -155,8 +159,9 @@ with tabs[1]:
             b.error(p)
         if b.button(t("enter"), type="primary", disabled=bool(problems)):
             m = az.enter_mutation(kind, kh, seller, buyers, Fraction(pct, 100), float(value), khasra, user)
-            st.success(f"Intiqal {m['no']} entered. Challan {m['challan']} issued for Rs {m['fees']['Total']:,}. "
-                       f"Next: payment and biometric verification in **{t('t_queue')}**.")
+            st.session_state.flash = (f"Intiqal {m['no']} entered. Challan {m['challan']} issued for Rs {m['fees']['Total']:,}. "
+                                      f"Next: payment and biometric verification in **{t('t_queue')}**.")
+            st.rerun()
 
 # ---------------------------------------------------------------- 3. pending work
 with tabs[2]:

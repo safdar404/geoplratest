@@ -121,6 +121,13 @@ def base_map(height_zoom: int = 17, imagery: bool = True) -> folium.Map:
       .leaflet-control-search .search-input{{color:{INK}!important;font:13px 'Public Sans',sans-serif}}
       .leaflet-tooltip,.leaflet-popup-content-wrapper{{background:#fff;color:{INK};border:1px solid {LINE};border-radius:6px;
         box-shadow:0 4px 14px rgba(18,38,58,.18);font:12.5px 'Public Sans',sans-serif}}
+      .leaflet-tooltip-pane,.leaflet-popup-pane{{z-index:1200!important}}
+      .leaflet-popup-content{{margin:10px 14px}}
+      .leaflet-popup-content table th{{text-align:left;padding-right:10px;color:{MUTED};font-weight:500}}
+      .leaflet-popup-content table tr:first-child td{{font-size:15px;font-weight:700;color:#3949AB}}
+      .gs-lbl span{{display:block;text-align:center;font:600 11px 'Public Sans',sans-serif;color:#fff;white-space:nowrap;
+        text-shadow:0 0 3px #000,0 0 2px #000,0 1px 0 #000;pointer-events:none}}
+      .gs-lbl-off .gs-lbl{{display:none}}
       .gs-legend{{background:rgba(255,255,255,.94);color:{INK};border:1px solid {LINE};border-radius:8px;padding:8px 12px;
         font:12px 'Public Sans',sans-serif;line-height:1.7;box-shadow:0 2px 8px rgba(18,38,58,.15)}}
       .gs-legend b{{display:block;margin-bottom:2px}}
@@ -148,18 +155,33 @@ def add_parcels(m: folium.Map, gdf: gpd.GeoDataFrame, colour_by: str | None = No
 
     gj = folium.GeoJson(g, name=name, style_function=style,
                         highlight_function=lambda f: {"weight": 3.5, "color": "#FFFFFF", "fillOpacity": .45},
-                        tooltip=folium.GeoJsonTooltip(fields=[f for f in fields if f in g.columns]),
-                        popup=folium.GeoJsonPopup(fields=[f for f in fields if f in g.columns]))
+                        tooltip=folium.GeoJsonTooltip(fields=[f for f in fields if f in g.columns],
+                                                      aliases=[_alias(f) for f in fields if f in g.columns], sticky=True),
+                        popup=folium.GeoJsonPopup(fields=[f for f in fields if f in g.columns],
+                                                  aliases=[_alias(f) for f in fields if f in g.columns], max_width=320))
     gj._gs_colour = line
     gj.add_to(m)
     if "khasra_no" in g.columns and not hasattr(m, "_gs_search"):
         m._gs_search = gj
+    if "khasra_no" in g.columns and not hasattr(m, "_gs_labels"):
+        m._gs_labels = True                    # khasra number on every parcel (shown from zoom 17)
+        fg = folium.FeatureGroup(name="Khasra labels")
+        for pt, k in zip(g.geometry.representative_point(), g["khasra_no"]):
+            folium.Marker([pt.y, pt.x], interactive=False, icon=folium.DivIcon(
+                html=f"<span>{k}</span>", class_name="gs-lbl", icon_size=(64, 16), icon_anchor=(32, 8))).add_to(fg)
+        fg._gs_colour = "#FFFFFF"
+        fg.add_to(m)
     if colour_by and colour_by != "colour" and not hasattr(m, "_gs_legend"):
         m._gs_legend = {str(v): palette.get(v, "#888888") for v in sorted(g[colour_by].dropna().unique())}
     m._gs_geojson = g
     if not hasattr(m, "_gs_fit"):
         w, s_, e, n = g.total_bounds
         m._gs_fit = [[s_, w], [n, e]]
+
+
+def _alias(field: str) -> str:
+    return {"khasra_no": "Khasra", "khewat_no": "Khewat", "land_use": "Land use", "record_area_m2": "Record area (m²)",
+            "ndvi_mean": "NDVI"}.get(field, field.replace("_", " ").capitalize())
 
 
 def add_highlight(m: folium.Map, gdf: gpd.GeoDataFrame, colour: str = PINK, name: str = "Highlight",
@@ -247,6 +269,8 @@ TOOLBAR_JS = r"""
   map.getContainer().addEventListener('wheel', function(){ auto = false; }, {passive: true});
   map.getContainer().querySelectorAll('.leaflet-control-zoom a').forEach(function(a){ a.addEventListener('click', function(){ auto = false; }); });
   function refit(){ place(); if (auto) fit(); }
+  function labels(){ map.getContainer().classList.toggle('gs-lbl-off', map.getZoom() < 17); }
+  map.on('zoomend', labels); labels();
   place(); fit(); [80, 300, 900].forEach(function(t){ setTimeout(refit, t); });
   if (window.ResizeObserver) new ResizeObserver(function(){ refit(); }).observe(map.getContainer());
   window.addEventListener('resize', refit);

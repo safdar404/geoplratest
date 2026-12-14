@@ -106,6 +106,7 @@ html,body{margin:0;height:100%;font-family:'Public Sans',system-ui,sans-serif;ba
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px}
 .ramp{height:10px;border-radius:5px;margin:3px 0}.rl{display:flex;justify-content:space-between;color:#5B6B73}
 .maplibregl-popup-content{font:12px 'Public Sans',sans-serif;color:#12263A;border-radius:8px;padding:8px 10px}
+.maplibregl-popup-content .ttl{font-size:14px;font-weight:700;color:#3949AB;margin-bottom:4px}
 .maplibregl-popup-content td{padding:1px 8px 1px 0;text-transform:capitalize}
 .maplibregl-ctrl-group{border-radius:8px!important}
 </style></head><body><div id="map"></div>
@@ -125,7 +126,7 @@ lg.innerHTML = "<b>" + D.legendTitle + "</b>" + (D.legend.type === "ramp"
   : D.legend.items.map(([k, c]) => `<div><i style="background:${c}"></i>${k}</div>`).join(""));
 const map = new maplibregl.Map({container: "map", pitch: 60, bearing: -20, maxPitch: 80, canvasContextAttributes: {preserveDrawingBuffer: true},
   bounds: D.bounds, fitBoundsOptions: {padding: 60},
-  style: {version: 8, sources: {
+  style: {version: 8, glyphs: "https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf", sources: {
     esri: {type: "raster", tiles: ["__IMAGERY__"], tileSize: 256, maxzoom: 19, attribution: "Imagery © Esri, Maxar, Earthstar Geographics"},
     ortho: {type: "image", url: D.ortho.url, coordinates: D.ortho.coords},
     p: {type: "geojson", data: D.fc}, l: {type: "geojson", data: D.lines || {type: "FeatureCollection", features: []}}},
@@ -135,6 +136,9 @@ const map = new maplibregl.Map({container: "map", pitch: 60, bearing: -20, maxPi
      {id: "ext", type: "fill-extrusion", source: "p", paint: {"fill-extrusion-color": ["get", "c"],
        "fill-extrusion-height": ["get", "h"], "fill-extrusion-opacity": .85, "fill-extrusion-vertical-gradient": true}},
      {id: "edge", type: "line", source: "p", paint: {"line-color": D.line, "line-width": 1.2}},
+     {id: "lbl", type: "symbol", source: "p", minzoom: 16.3, layout: {"text-field": ["get", "k"],
+       "text-font": ["Open Sans Semibold"], "text-size": 11.5, "text-padding": 1},
+       paint: {"text-color": "#FFFFFF", "text-halo-color": "rgba(0,0,0,.85)", "text-halo-width": 1.6}},
      {id: "sel", type: "line", source: "p", filter: ["==", ["get", "k"], ""], paint: {"line-color": "#fff", "line-width": 4}}]}});
 map.addControl(new maplibregl.NavigationControl({visualizePitch: true}), "bottom-right");
 map.addControl(new maplibregl.FullscreenControl(), "bottom-right");
@@ -158,16 +162,19 @@ function find() {
   const xs = [], ys = []; JSON.stringify(f.geometry.coordinates).match(/-?\d+\.?\d*,-?\d+\.?\d*/g).forEach(p => { const [x, y] = p.split(",").map(Number); xs.push(x); ys.push(y); });
   map.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], {padding: 120, maxZoom: 19, pitch: 60, duration: 1500});
   new maplibregl.Popup().setLngLat([(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2])
-    .setHTML("<table>" + f.properties.tip + "</table>").addTo(map);
+    .setHTML(card(f.properties)).addTo(map);
 }
 $("find").onclick = find; $("q").onkeydown = e => { if (e.key === "Enter") find(); };
 $("png").onclick = () => { const a = document.createElement("a"); a.href = map.getCanvas().toDataURL("image/png");
   a.download = D.file + "_3d.png"; a.click(); };
 const pop = new maplibregl.Popup({closeButton: false, closeOnClick: false});
 map.on("mousemove", "ext", e => { map.getCanvas().style.cursor = "pointer";
-  pop.setLngLat(e.lngLat).setHTML("<table>" + e.features[0].properties.tip + "</table>").addTo(map); });
+  if (!clickPop.isOpen()) pop.setLngLat(e.lngLat).setHTML(card(e.features[0].properties)).addTo(map); });
 map.on("mouseleave", "ext", () => { map.getCanvas().style.cursor = ""; pop.remove(); });
-map.on("click", "ext", e => map.setFilter("sel", ["==", ["get", "k"], e.features[0].properties.k]));
+const card = p => `<div class="ttl">Khasra ${p.k}</div><table>${p.tip}</table>`;
+const clickPop = new maplibregl.Popup({maxWidth: "300px", offset: 10});
+map.on("click", "ext", e => { const p = e.features[0].properties; pop.remove();
+  map.setFilter("sel", ["==", ["get", "k"], p.k]); clickPop.setLngLat(e.lngLat).setHTML(card(p)).addTo(map); });
 let touched = false;
 map.on("dragstart", () => { touched = true; if (orbit) $("orbit").click(); });
 map.getCanvas().addEventListener("wheel", () => touched = true, {passive: true});

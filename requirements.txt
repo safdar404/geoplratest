@@ -24,3 +24,5 @@ pytest~=9.1
 streamlit~=1.68
 folium~=1.0
 streamlit-folium~=0.28
+fpdf2>=2.8
+uharfbuzz>=0.39

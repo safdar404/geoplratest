@@ -103,7 +103,8 @@ with st.sidebar:
 P = "gisapp/pages/"
 pages = {
     "Overview": [st.Page(P + "home.py", title="Home and skill matrix", icon="🏠", default=True),
-                 st.Page(P + "explorer3d.py", title="3D Mauza Explorer", icon="🌈")],
+                 st.Page(P + "explorer3d.py", title="3D Mauza Explorer", icon="🌈"),
+                 st.Page(P + "counter.py", title="Arazi counter: fard and intiqal (demo)", icon="🏛️")],
     "Python GIS libraries": [
         st.Page(P + "qa.py", title="01 Parcel QA (GeoPandas)", icon="🧭"),
         st.Page(P + "mutation.py", title="02 Mutation engine (Shapely)", icon="✂️"),

@@ -6,7 +6,7 @@ import shutil
 import pytest
 from streamlit.testing.v1 import AppTest
 
-PAGES = ["home", "explorer3d", "qa", "mutation", "etl", "crops", "crs", "network", "geocoder",
+PAGES = ["home", "explorer3d", "counter", "qa", "mutation", "etl", "crops", "crs", "network", "geocoder",
          "database", "services", "webmaps", "flagship_qa", "more_code"]
 
 
@@ -116,3 +116,43 @@ def test_report_and_zip_contents():
     assert "Muhammad Safdar" in rep and "41//8" in rep and "srcdoc" in rep and "window.print" in rep
     z = zipfile.ZipFile(io.BytesIO(build_zip("Demo task", {"parcels": 1}, {"Table": df}, {"parcels": g}, "<html/>", rep, "https://x")))
     assert {"report.html", "map.html", "summary.json", "tables/table.csv", "layers/parcels.geojson", "README.txt"} <= set(z.namelist())
+
+
+def test_arazi_counter_full_workflow():
+    at = page("counter")
+    click(at, "Issue fard")
+    assert at.session_state.arazi["fards"] == 1
+    click(at, "Enter mutation")
+    m = at.session_state.arazi["mutations"][0]
+    assert m["status"] == "Entered"
+    click(at, "Mark challan paid")
+    click(at, "Scan seller")
+    click(at, "Scan buyer")
+    assert m["status"] == "Biometric verified"
+    at.radio[0].set_value("ro")
+    at.run()
+    click(at, "Attest and update")
+    assert m["status"] == "Attested" and "Bilal Ahmad" in m["result"]
+    actions = [a["action"] for a in at.session_state.arazi["audit"]]
+    assert actions[0] == "Fard issued" and actions[-1].startswith("Mutation attested")
+
+
+def test_arazi_khasra_partition():
+    from fractions import Fraction
+    import gisapp.arazi as az
+    at = page("counter")
+    s = at.session_state.arazi
+    sole = s["holdings"].groupby("khewat_no").owner_id.nunique()
+    kh = int(sole[sole == 1].index[0])
+    p = s["parcels"]
+    khasra = p[p.khewat_no == kh].khasra_no.iloc[0]
+    area = float(p[p.khasra_no == khasra].geometry.area.iloc[0])
+    import streamlit as st
+    st.session_state.arazi = s
+    owner = int(s["holdings"][s["holdings"].khewat_no == kh].owner_id.iloc[0])
+    m = az.enter_mutation("Bay", kh, owner, [{"name": "Test Buyer", "parentage": "s/o Test"}], Fraction(1, 4), 1e6, khasra, "t")
+    az.pay(m, "t"); az.biometric(m, "seller", True, "t"); az.biometric(m, "buyer", True, "t")
+    az.attest(m, "t")
+    kids = s["parcels"][s["parcels"].khasra_no.isin(m["new_khasras"])]
+    assert len(kids) == 2 and abs(kids.geometry.area.sum() - area) < 0.05
+    assert abs(kids.geometry.area.iloc[0] - area / 4) < 0.05

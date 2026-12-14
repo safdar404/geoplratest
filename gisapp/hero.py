@@ -7,7 +7,8 @@ import json
 import geopandas as gpd
 import streamlit.components.v1 as components
 
-from gisapp.common import CROP_COLOURS, PARCEL_LINE, USE_COLOURS
+from gisapp.common import PARCEL_LINE
+from gisapp.view3d import RAINBOW, rainbow_palette
 
 LIB = "https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/"
 IMAGERY = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
@@ -18,7 +19,7 @@ def _rings(geom) -> list:
     return [[[round(x, 7), round(y, 7)] for x, y in g.exterior.coords] for g in polys if g.geom_type == "Polygon"]
 
 
-def hero_globe(p: gpd.GeoDataFrame, roads: gpd.GeoDataFrame, key: list, height: int = 460) -> None:
+def hero_globe(p: gpd.GeoDataFrame, roads: gpd.GeoDataFrame, key: list, height: int = 480) -> None:
     errors = {k["khasra_no"]: k["error"].replace("_", " ") for k in key}
     w = p.to_crs(4326)
     parcels = [{"k": r.khasra_no, "use": r.land_use, "crop": r.crop, "err": errors.get(r.khasra_no, ""),
@@ -26,7 +27,7 @@ def hero_globe(p: gpd.GeoDataFrame, roads: gpd.GeoDataFrame, key: list, height: 
     rd = [[[round(x, 7), round(y, 7)] for x, y in g.coords] for g in roads.to_crs(4326).geometry]
     minx, miny, maxx, maxy = w.total_bounds
     data = {"parcels": parcels, "roads": rd, "centre": [(minx + maxx) / 2, (miny + maxy) / 2],
-            "use": USE_COLOURS, "crop": CROP_COLOURS, "line": PARCEL_LINE,
+            "use": rainbow_palette(p.land_use), "crop": rainbow_palette(p.crop), "rainbow": RAINBOW, "line": PARCEL_LINE,
             "n": len(p), "nerr": len(key), "nroad": len(rd)}
     components.html(HTML.replace("__LIB__", LIB).replace("__IMAGERY__", IMAGERY)
                     .replace("__DATA__", json.dumps(data)), height=height)
@@ -37,20 +38,31 @@ HTML = r"""<!doctype html><html><head><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="__LIB__maplibre-gl.js"></script>
 <style>
-html,body{margin:0;height:100%;background:transparent;font-family:'Public Sans',system-ui,sans-serif;overflow:hidden}
-.hero{position:relative;height:100%;border-radius:10px;overflow:hidden;background:#0B1826}
+html,body{margin:0;height:100%;box-sizing:border-box;padding:4px 6px 14px;background:transparent;font-family:'Public Sans',system-ui,sans-serif;overflow:hidden}
+.hero{position:relative;height:100%;border-radius:16px;overflow:hidden;background:#0B1826;
+  box-shadow:0 0 0 3px transparent,0 18px 34px -14px rgba(18,38,58,.65)}
+.hero:before{content:"";position:absolute;inset:0;z-index:6;border-radius:16px;padding:3px;pointer-events:none;
+  background:linear-gradient(90deg,#E53935,#FB8C00,#FDD835,#43A047,#1E88E5,#3949AB,#8E24AA);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
 #globe{position:absolute;top:0;bottom:0;left:36%;right:0;background:#0B1826}
-.text{position:absolute;z-index:2;left:0;top:0;bottom:0;width:44%;box-sizing:border-box;padding:34px 36px;
-  display:flex;flex-direction:column;justify-content:center;color:#fff;pointer-events:none}
+.text{position:absolute;z-index:2;left:22px;top:50%;width:calc(44% - 22px);box-sizing:border-box;padding:26px 28px;
+  transform:translateY(-50%) perspective(900px) rotateY(6deg);transform-origin:left center;
+  background:rgba(11,24,38,.66);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:14px;
+  border:1px solid rgba(255,255,255,.12);box-shadow:0 22px 40px -16px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.12);
+  color:#fff;pointer-events:none}
+h1:after{content:"";display:block;width:120px;height:4px;border-radius:4px;margin-top:.6rem;
+  background:linear-gradient(90deg,#E53935,#FB8C00,#FDD835,#43A047,#1E88E5,#3949AB,#8E24AA)}
+h1{text-shadow:0 2px 0 rgba(0,0,0,.35),0 8px 18px rgba(0,0,0,.45)}
 h1{font-size:2.35rem;font-weight:700;line-height:1.15;margin:0 0 .7rem;letter-spacing:-.01em}
 p{color:#D5DFDD;font-size:1rem;line-height:1.6;margin:0 0 .5rem}
 p b{color:#fff}.by{color:#FFD84D;font-weight:600;font-size:.9rem;margin-top:.8rem}
-.step{position:absolute;z-index:3;right:18px;bottom:34px;max-width:360px;background:rgba(11,24,38,.86);color:#fff;
-  border:1px solid #24405E;border-left:3px solid #FFD84D;border-radius:8px;padding:10px 14px;font-size:.9rem;line-height:1.45;
+.step{position:absolute;z-index:3;right:18px;bottom:34px;max-width:360px;background:rgba(11,24,38,.82);color:#fff;
+  backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.12);border-left:5px solid var(--sc,#FDD835);border-radius:10px;
+  box-shadow:0 14px 26px -12px rgba(0,0,0,.7);padding:10px 14px;font-size:.9rem;line-height:1.45;
   transition:opacity .5s}
-.step b{display:block;color:#FFD84D;font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
+.step b{display:block;color:var(--sc,#FDD835);font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;margin-bottom:2px}
 .dots{position:absolute;z-index:3;right:20px;bottom:14px;display:flex;gap:6px}
-.dots i{width:18px;height:3px;border-radius:2px;background:#2E4A66;transition:background .4s}.dots i.on{background:#FFD84D}
+.dots i{width:18px;height:4px;border-radius:2px;background:#2E4A66;transition:background .4s,transform .4s}.dots i.on{transform:scaleY(1.4)}
 .live{position:absolute;z-index:3;right:18px;top:16px;color:#D5DFDD;font-size:.75rem;background:rgba(11,24,38,.7);
   border-radius:20px;padding:4px 10px}.live:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;
   background:#4ADE80;margin-right:6px;animation:pulse 1.6s infinite}
@@ -58,7 +70,7 @@ p b{color:#fff}.by{color:#FFD84D;font-weight:600;font-size:.9rem;margin-top:.8re
 .maplibregl-ctrl-attrib{background:rgba(11,24,38,.6)!important;font-size:10px}
 .maplibregl-ctrl-attrib a,.maplibregl-ctrl-attrib-inner{color:#8FA5B3!important}
 .maplibregl-ctrl-bottom-right{top:44px;bottom:auto}
-@media (max-width:860px){#globe{left:0}.text{width:100%;background:rgba(11,24,38,.55);padding:24px}
+@media (max-width:860px){#globe{left:0}.text{left:12px;right:12px;width:auto;top:16px;transform:none;padding:18px 20px}
   h1{font-size:1.7rem}.step{left:14px;right:14px;max-width:none}}
 </style></head><body><div class="hero">
 <div id="globe"></div>
@@ -77,10 +89,10 @@ p b{color:#fff}.by{color:#FFD84D;font-weight:600;font-size:.9rem;margin-top:.8re
 const D = __DATA__;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const [cx, cy] = D.centre;
-const H = {abadi: 14, orchard: 7, cultivated: 2.5, banjar: 1};
+const H = {abadi: 18, orchard: 10, cultivated: 4, banjar: 2};
 const parcels = {type: "FeatureCollection", features: D.parcels.map(q => ({type: "Feature",
   properties: {use: D.use[q.use] || "#6BA644", crop: D.crop[q.crop] || D.use[q.use] || "#6BA644",
-               err: q.err ? 1 : 0, h: q.err ? 22 : (H[q.use] || 2)},
+               err: q.err ? 1 : 0, h: q.err ? 30 : (H[q.use] || 3)},
   geometry: {type: "MultiPolygon", coordinates: q.rings.map(r => [r])}}))};
 const roads = {type: "FeatureCollection", features: D.roads.map(c => ({type: "Feature", properties: {},
   geometry: {type: "LineString", coordinates: c}}))};
@@ -99,7 +111,7 @@ const map = new maplibregl.Map({container: "globe", center: [cx - 70, 20], zoom:
       {id: "roads", type: "line", source: "roads", layout: {visibility: "none", "line-cap": "round"},
        paint: {"line-color": "#F4F6F5", "line-width": 5, "line-blur": 1}},
       {id: "parcel-3d", type: "fill-extrusion", source: "parcels", layout: {visibility: "none"},
-       paint: {"fill-extrusion-color": ["get", "use"], "fill-extrusion-height": ["get", "h"], "fill-extrusion-opacity": .8}},
+       paint: {"fill-extrusion-color": ["get", "use"], "fill-extrusion-height": ["get", "h"], "fill-extrusion-opacity": .82, "fill-extrusion-vertical-gradient": true}},
       {id: "parcel-line", type: "line", source: "parcels", layout: {visibility: "none"},
        paint: {"line-color": D.line, "line-width": 1.6}}]}});
 map.dragRotate.enable();
@@ -118,13 +130,15 @@ STEPS.forEach(() => dots.appendChild(document.createElement("i")));
 function show(i) {
   step.style.opacity = 0;
   setTimeout(() => { step.innerHTML = "<b>" + STEPS[i][0] + "</b>" + STEPS[i][1]; step.style.opacity = 1; }, 300);
-  [...dots.children].forEach((d, j) => d.classList.toggle("on", j <= i));
+  const rc = D.rainbow[i % D.rainbow.length];
+  step.style.setProperty("--sc", rc);
+  [...dots.children].forEach((d, j) => { d.classList.toggle("on", j <= i); d.style.background = j <= i ? D.rainbow[j % D.rainbow.length] : ""; });
 }
 function paint(mode) {
   const vis = mode === "off" ? "none" : "visible";
   ["parcel-3d", "parcel-line"].forEach(l => map.setLayoutProperty(l, "visibility", vis));
   if (mode === "off") return;
-  const colour = mode === "crop" ? ["get", "crop"] : mode === "err" ? ["case", ["==", ["get", "err"], 1], "#E5484D", ["get", "use"]] : ["get", "use"];
+  const colour = mode === "crop" ? ["get", "crop"] : mode === "err" ? ["case", ["==", ["get", "err"], 1], "#FF2D95", ["get", "use"]] : ["get", "use"];
   map.setPaintProperty("parcel-3d", "fill-extrusion-color", colour);
   map.setPaintProperty("parcel-3d", "fill-extrusion-opacity", mode === "err" ? .9 : .8);
   map.setPaintProperty("parcel-line", "line-color", mode === "err" ? ["case", ["==", ["get", "err"], 1], "#FFFFFF", D.line] : D.line);

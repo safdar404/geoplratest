@@ -122,7 +122,10 @@ def test_arazi_counter_full_workflow():
     at = page("counter")
     click(at, "Issue fard")
     assert at.session_state.arazi["fards"] == 1
+    at.session_state.counter_sec = 1
+    at.run()
     click(at, "Enter mutation")
+    assert at.session_state.counter_sec == 2, "after entry the page moves to pending work"
     m = at.session_state.arazi["mutations"][0]
     assert m["status"] == "Entered"
     click(at, "Mark challan paid")

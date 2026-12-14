@@ -57,8 +57,14 @@ k[2].metric("Pending", n_pending)
 k[3].metric("Attested", sum(m["status"] == "Attested" for m in s["mutations"]))
 k[4].metric("Fees collected (Rs)", f"{sum(c['lines']['Total'] for c in s['challans'] if c['paid']):,}")
 
-tabs = st.tabs([f"📄 {t('t_fard')}", f"✍️ {t('t_new')}", f"⏳ {t('t_queue')} ({n_pending})", f"📚 {t('t_reg')}",
-                f"💰 {t('t_fee')}"])
+LABELS = [f"📄 {t('t_fard')}", f"✍️ {t('t_new')}", f"⏳ {t('t_queue')} ({n_pending})", f"📚 {t('t_reg')}",
+          f"💰 {t('t_fee')}"]
+st.session_state.setdefault("counter_sec", 0)
+if "goto_sec" in st.session_state:                     # set by an action; applied before the widget exists
+    st.session_state.counter_sec = st.session_state.pop("goto_sec")
+sec = st.segmented_control("Section", list(range(5)), format_func=lambda i: LABELS[i], key="counter_sec",
+                           label_visibility="collapsed")
+sec = 0 if sec is None else sec
 khewats = sorted(s["holdings"].khewat_no.unique().tolist())
 
 
@@ -80,7 +86,7 @@ def owners_table(rec: dict) -> pd.DataFrame:
 
 
 # ---------------------------------------------------------------- 1. fard
-with tabs[0]:
+if sec == 0:
     a, b = st.columns([1, 1])
     q = a.text_input(t("search"), "Iqbal")
     hits = az.find_owner(q)
@@ -116,7 +122,7 @@ with tabs[0]:
         khewat_map(kh, f"fard_map_{kh}")
 
 # ---------------------------------------------------------------- 2. new intiqal
-with tabs[1]:
+if sec == 1:
     if role != "op":
         st.info("Mutations are entered at the counter. Switch **Acting as** to Counter operator.")
     else:
@@ -159,12 +165,13 @@ with tabs[1]:
             b.error(p)
         if b.button(t("enter"), type="primary", disabled=bool(problems)):
             m = az.enter_mutation(kind, kh, seller, buyers, Fraction(pct, 100), float(value), khasra, user)
+            st.session_state.goto_sec = 2
             st.session_state.flash = (f"Intiqal {m['no']} entered. Challan {m['challan']} issued for Rs {m['fees']['Total']:,}. "
                                       f"Next: payment and biometric verification in **{t('t_queue')}**.")
             st.rerun()
 
 # ---------------------------------------------------------------- 3. pending work
-with tabs[2]:
+if sec == 2:
     open_ = [m for m in s["mutations"] if m["status"] not in ("Attested", "Rejected")]
     if not open_:
         st.info("No pending mutations. Enter one in the **New intiqal** tab.")
@@ -219,7 +226,7 @@ with tabs[2]:
         st.download_button(f"Intiqal {no} (PDF)", az.mutation_pdf(m), f"intiqal_{no}.pdf")
 
 # ---------------------------------------------------------------- 4. register and audit
-with tabs[3]:
+if sec == 3:
     st.subheader("Mutation register")
     if s["mutations"]:
         reg = pd.DataFrame([{"Intiqal": m["no"], "Type": az.TYPES[m["type"]][0], "Khewat": m["khewat"], "From": m["seller"],
@@ -246,7 +253,7 @@ with tabs[3]:
                      hide_index=True, width="stretch")
 
 # ---------------------------------------------------------------- 5. fees
-with tabs[4]:
+if sec == 4:
     st.markdown("Illustrative fee schedule for the demo. **Not an official tariff.** Change the values to see how the "
                 "challans are calculated.")
     f = s["fees"]

@@ -128,6 +128,7 @@ def base_map(height_zoom: int = 17, imagery: bool = True) -> folium.Map:
       .gs-lbl span{{display:block;text-align:center;font:600 11px 'Public Sans',sans-serif;color:#fff;white-space:nowrap;
         text-shadow:0 0 3px #000,0 0 2px #000,0 1px 0 #000;pointer-events:none}}
       .gs-lbl-off .gs-lbl{{display:none}}
+      .gs-lbl-sm .gs-lbl span{{font-size:8.5px;letter-spacing:-.2px}}
       .gs-legend{{background:rgba(255,255,255,.94);color:{INK};border:1px solid {LINE};border-radius:8px;padding:8px 12px;
         font:12px 'Public Sans',sans-serif;line-height:1.7;box-shadow:0 2px 8px rgba(18,38,58,.15)}}
       .gs-legend b{{display:block;margin-bottom:2px}}
@@ -164,7 +165,7 @@ def add_parcels(m: folium.Map, gdf: gpd.GeoDataFrame, colour_by: str | None = No
     if "khasra_no" in g.columns and not hasattr(m, "_gs_search"):
         m._gs_search = gj
     if "khasra_no" in g.columns and not hasattr(m, "_gs_labels"):
-        m._gs_labels = True                    # khasra number on every parcel (shown from zoom 17)
+        m._gs_labels = True                    # khasra number on every parcel (shown from zoom 16.3)
         fg = folium.FeatureGroup(name="Khasra labels")
         for pt, k in zip(g.geometry.representative_point(), g["khasra_no"]):
             folium.Marker([pt.y, pt.x], interactive=False, icon=folium.DivIcon(
@@ -269,7 +270,8 @@ TOOLBAR_JS = r"""
   map.getContainer().addEventListener('wheel', function(){ auto = false; }, {passive: true});
   map.getContainer().querySelectorAll('.leaflet-control-zoom a').forEach(function(a){ a.addEventListener('click', function(){ auto = false; }); });
   function refit(){ place(); if (auto) fit(); }
-  function labels(){ map.getContainer().classList.toggle('gs-lbl-off', map.getZoom() < 17); }
+  function labels(){ var z = map.getZoom(), c = map.getContainer().classList;
+    c.toggle('gs-lbl-off', z < 16.3); c.toggle('gs-lbl-sm', z < 17.2); }
   map.on('zoomend', labels); labels();
   place(); fit(); [80, 300, 900].forEach(function(t){ setTimeout(refit, t); });
   if (window.ResizeObserver) new ResizeObserver(function(){ refit(); }).observe(map.getContainer());

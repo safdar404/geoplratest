@@ -67,7 +67,7 @@ def khewat_map(kh: int, key: str, extra=None):
     add_highlight(m, sel, WATER, f"Khewat {kh}", fields=["khasra_no", "khewat_no"])
     if extra is not None and not extra.empty:
         add_highlight(m, extra, BRICK, "Changed by the mutation", fields=["khasra_no", "khewat_no"])
-    fit_to(m, sel if extra is None or extra.empty else extra, 60)
+    fit_to(m, sel if extra is None or extra.empty else extra, 0.8)
     m._gs_title = f"Khewat {kh}"
     show_map(m, key, downloads=False, height=480)
 

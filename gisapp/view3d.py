@@ -168,5 +168,10 @@ map.on("mousemove", "ext", e => { map.getCanvas().style.cursor = "pointer";
   pop.setLngLat(e.lngLat).setHTML("<table>" + e.features[0].properties.tip + "</table>").addTo(map); });
 map.on("mouseleave", "ext", () => { map.getCanvas().style.cursor = ""; pop.remove(); });
 map.on("click", "ext", e => map.setFilter("sel", ["==", ["get", "k"], e.features[0].properties.k]));
-map.on("dragstart", () => { if (orbit) $("orbit").click(); });
+let touched = false;
+map.on("dragstart", () => { touched = true; if (orbit) $("orbit").click(); });
+map.getCanvas().addEventListener("wheel", () => touched = true, {passive: true});
+// a map in a hidden tab starts at zero size: refit to the parcels whenever it becomes visible or resizes
+new ResizeObserver(() => { map.resize(); if (!touched && document.body.clientWidth > 0)
+  map.fitBounds(D.bounds, {padding: 60, pitch: flat ? 0 : 60, bearing: -20, duration: 0}); }).observe(document.body);
 </script></body></html>"""

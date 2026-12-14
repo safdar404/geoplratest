@@ -31,17 +31,8 @@ h1,h2,h3,h4{color:var(--ink);letter-spacing:-.01em}
 .gs-status{display:flex;gap:12px;align-items:baseline;border:1px solid var(--line);border-left:4px solid;border-radius:6px;
   padding:9px 14px;margin:0 0 1rem;font-size:.92rem;color:var(--ink)}
 .gs-status b{white-space:nowrap;font-weight:700}
-/* home hero: a cadastral killa grid behind the headline */
-.gs-hero{position:relative;overflow:hidden;border-radius:10px;padding:34px 36px 30px;margin-bottom:.4rem;color:#fff;
-  background-color:var(--ink);
-  background-image:linear-gradient(rgba(255,216,77,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(255,216,77,.16) 1px,transparent 1px),
-    linear-gradient(rgba(95,194,188,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(95,194,188,.10) 1px,transparent 1px);
-  background-size:220px 198px,220px 198px,44px 39.6px,44px 39.6px;background-position:right -1px top -1px}
-.gs-hero-text{max-width:760px}
-.gs-hero h1{color:#fff;font-size:2.35rem;font-weight:700;line-height:1.15;margin:0 0 .6rem;padding:0}
-.gs-hero p{color:#D5DFDD;font-size:1.02rem;line-height:1.6;margin:0 0 .5rem}
-.gs-hero p b{color:#fff}
-.gs-hero .gs-by-line{color:#FFD84D;font-weight:600;font-size:.92rem;margin-top:.9rem}
+/* home hero: the live globe is an iframe (gisapp/hero.py); its headline is kept here for screen readers */
+.gs-hero-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* metrics */
 [data-testid="stMetric"]{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px 16px}
 [data-testid="stMetricLabel"] p{color:var(--muted);font-size:.85rem;font-weight:500}

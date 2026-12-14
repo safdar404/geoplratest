@@ -3,23 +3,18 @@ import json
 import pandas as pd
 import streamlit as st
 
+from gisapp.hero import hero_globe
 from gisapp.share import task_actions
 from gisapp.common import ACRE, DATA, add_highlight, add_parcels, base_map, database_ok, have_mapserver, layer, parcels, pg_dsn, show_map, table
 
-st.markdown("""<section class="gs-hero">
-  <div class="gs-hero-text">
-    <h1>Land records GIS, built end to end</h1>
-    <p>Working projects for every tool in the job description of <b>Assistant Director (GIS Developer)</b>,
-    Punjab Land Records Authority: parcel QA, intiqal geometry, imagery, PostGIS, OGC services and web maps,
-    all on one demonstration mauza.</p>
-    <p class="gs-by-line">Muhammad Safdar, MSc GIS, 12+ years in GIS, remote sensing and spatial data</p>
-  </div>
-</section>""", unsafe_allow_html=True)
-st.caption("All data is synthetic: no real owner, parcel or record. Not affiliated with PLRA. "
-           "Source code: [github.com/safdar404/geoplratest](https://github.com/safdar404/geoplratest)")
+# Screen readers and search get the headline as text; everyone sees it on the live globe below
+st.markdown('<h1 class="gs-hero-sr">Land records GIS, built end to end</h1>', unsafe_allow_html=True)
 
 p = parcels()
 key = json.loads((DATA / "qa_answer_key.json").read_text())
+hero_globe(p, layer("road"), key)
+st.caption("All data is synthetic: no real owner, parcel or record. Not affiliated with PLRA. "
+           "Source code: [github.com/safdar404/geoplratest](https://github.com/safdar404/geoplratest)")
 c = st.columns(5)
 c[0].metric("Parcels (khasras)", len(p))
 c[1].metric("Mauza area", f"{p.area.sum() / ACRE:.0f} acres")

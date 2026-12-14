@@ -9,6 +9,7 @@ import streamlit as st  # noqa: E402
 
 import crop_monitor as cm  # noqa: E402
 from gisapp.share import qp, task_actions  # noqa: E402
+from gisapp.view3d import show_3d  # noqa: E402
 from gisapp.common import CROP_COLOURS, DATA, PINK, add_highlight, add_parcels, base_map, page_header, parcels, show_map, status  # noqa: E402
 
 page_header("Crop monitoring and girdawari check", "Project 05", "Rasterio, NumPy")
@@ -64,7 +65,13 @@ if True:
     add_highlight(m, flagged, PINK, "Mismatch", fields=["khasra_no", "crop"], fill_opacity=.0)
     m._gs_legend = dict(sorted(CROP_COLOURS.items()), **{"girdawari mismatch": PINK})
     m._gs_title = "Girdawari check against NDVI"
-    show_map(m, f"girdawari_{n_stale}_{round(thr * 100)}")
+    t2, t3 = st.tabs(["🗺️ 2D map", "🌈 3D NDVI"])
+    with t2:
+        show_map(m, f"girdawari_{n_stale}_{round(thr * 100)}")
+    with t3:
+        show_3d(truth.assign(ndvi_mean=report.ndvi_mean.values, status=report.status.values), "ndvi_mean", "ndvi_mean",
+                fields=("khasra_no", "crop", "ndvi_mean", "status"), title="NDVI per parcel: rainbow colour, height = greenness",
+                key="ndvi3d", legend_title="Mean NDVI", max_height_m=40)
 st.download_button("Download girdawari report (CSV)", report.to_csv(index=False), "girdawari_check.csv")
 task_actions("Girdawari check against satellite NDVI",
              {"parcels": len(report), "consistent": int((report.status == "consistent").sum()),

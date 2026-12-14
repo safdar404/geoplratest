@@ -6,7 +6,7 @@ import shutil
 import pytest
 from streamlit.testing.v1 import AppTest
 
-PAGES = ["home", "qa", "mutation", "etl", "crops", "crs", "network", "geocoder",
+PAGES = ["home", "explorer3d", "qa", "mutation", "etl", "crops", "crs", "network", "geocoder",
          "database", "services", "webmaps", "flagship_qa", "more_code"]
 
 

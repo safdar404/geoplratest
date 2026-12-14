@@ -50,6 +50,50 @@ section[data-testid="stSidebar"] [data-testid="stSidebarNavSeparator"]{border-co
 [data-testid="stSidebarHeader"] img,[data-testid="stLogo"]{height:3rem!important;max-width:100%}
 section[data-testid="stSidebar"] [data-testid="stCaptionContainer"],section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p{color:#A9BCC6!important}
 .gs-by{color:#A9BCC6;font-size:.8rem;margin:-4px 0 6px}.gs-by b{color:#fff;font-weight:600}
+/* ---- Rainbow theme: red → orange → yellow → green → blue → indigo → violet, with 3D depth ---- */
+:root{--r1:#E53935;--r2:#FB8C00;--r3:#FDD835;--r4:#43A047;--r5:#1E88E5;--r6:#3949AB;--r7:#8E24AA;
+  --rainbow:linear-gradient(90deg,#E53935,#FB8C00,#FDD835,#43A047,#1E88E5,#3949AB,#8E24AA)}
+[data-testid="stHeader"]{background:transparent}
+[data-testid="stHeader"]:before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--rainbow)}
+.gs-head{border-bottom:0;position:relative;padding-bottom:1.1rem}
+.gs-head:after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;border-radius:4px;background:var(--rainbow)}
+.gs-head h1{background:linear-gradient(90deg,#12263A 0%,#12263A 55%,#3949AB 80%,#8E24AA);-webkit-background-clip:text;
+  background-clip:text;color:transparent}
+.gs-code{background:var(--rainbow);text-shadow:0 1px 1px rgba(0,0,0,.35);box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.gs-chips .gs-tool:nth-child(7n+2){border-color:var(--r1)}.gs-chips .gs-tool:nth-child(7n+3){border-color:var(--r2)}
+.gs-chips .gs-tool:nth-child(7n+4){border-color:var(--r3)}.gs-chips .gs-tool:nth-child(7n+5){border-color:var(--r4)}
+.gs-chips .gs-tool:nth-child(7n+6){border-color:var(--r5)}.gs-chips .gs-tool:nth-child(7n+7){border-color:var(--r6)}
+.gs-chips .gs-tool:nth-child(7n+8){border-color:var(--r7)}
+/* 3D metric tiles, each a colour of the rainbow */
+[data-testid="stMetric"]{border:0;border-top:4px solid var(--r5);border-radius:12px;
+  box-shadow:0 1px 0 rgba(18,38,58,.06),0 8px 18px -6px rgba(18,38,58,.25);transform:perspective(600px) rotateX(0);
+  transition:transform .25s,box-shadow .25s}
+[data-testid="stMetric"]:hover{transform:perspective(600px) rotateX(6deg) translateY(-3px);
+  box-shadow:0 16px 28px -10px rgba(18,38,58,.4)}
+[data-testid="stColumn"]:nth-child(7n+1) [data-testid="stMetric"]{border-top-color:var(--r1)}
+[data-testid="stColumn"]:nth-child(7n+2) [data-testid="stMetric"]{border-top-color:var(--r2)}
+[data-testid="stColumn"]:nth-child(7n+3) [data-testid="stMetric"]{border-top-color:var(--r3)}
+[data-testid="stColumn"]:nth-child(7n+4) [data-testid="stMetric"]{border-top-color:var(--r4)}
+[data-testid="stColumn"]:nth-child(7n+5) [data-testid="stMetric"]{border-top-color:var(--r5)}
+[data-testid="stColumn"]:nth-child(7n+6) [data-testid="stMetric"]{border-top-color:var(--r6)}
+[data-testid="stColumn"]:nth-child(7n+7) [data-testid="stMetric"]{border-top-color:var(--r7)}
+/* raised buttons */
+.stButton button,.stDownloadButton button{border:0;color:#fff;background:linear-gradient(180deg,#3F51B5,#3949AB);font-weight:600;
+  border-radius:8px;box-shadow:0 3px 0 #283593,0 6px 12px -4px rgba(57,73,171,.5);transition:transform .1s,box-shadow .1s}
+.stButton button:hover,.stDownloadButton button:hover{color:#fff;border:0;filter:brightness(1.08)}
+.stButton button:active,.stDownloadButton button:active{transform:translateY(2px);box-shadow:0 1px 0 #283593}
+.stDownloadButton button{background:linear-gradient(180deg,#4CAF50,#43A047);box-shadow:0 3px 0 #2E7D32,0 6px 12px -4px rgba(67,160,71,.5)}
+/* tabs, sliders, maps */
+[data-baseweb="tab-highlight"]{background:var(--rainbow)!important;height:3px}
+[data-testid="stSlider"] [role="slider"]{background:var(--r6);box-shadow:0 0 0 4px rgba(57,73,171,.18)}
+iframe{box-shadow:0 10px 26px -12px rgba(18,38,58,.45)}
+[data-testid="stDataFrame"]{border-radius:10px;box-shadow:0 6px 16px -10px rgba(18,38,58,.35)}
+/* sidebar: rainbow edge, active item glow */
+section[data-testid="stSidebar"]{box-shadow:inset -4px 0 0 0 transparent}
+section[data-testid="stSidebar"]:after{content:"";position:absolute;top:0;right:0;bottom:0;width:4px;
+  background:linear-gradient(180deg,#E53935,#FB8C00,#FDD835,#43A047,#1E88E5,#3949AB,#8E24AA)}
+section[data-testid="stSidebar"] [data-testid="stSidebarNavItems"] a[aria-current="page"]{
+  background:linear-gradient(90deg,rgba(229,57,53,.28),rgba(30,136,229,.22),rgba(142,36,170,.28));box-shadow:inset 3px 0 0 #FDD835}
 </style>""", unsafe_allow_html=True)
 
 with st.sidebar:
@@ -58,7 +102,8 @@ with st.sidebar:
 
 P = "gisapp/pages/"
 pages = {
-    "Overview": [st.Page(P + "home.py", title="Home and skill matrix", icon="🏠", default=True)],
+    "Overview": [st.Page(P + "home.py", title="Home and skill matrix", icon="🏠", default=True),
+                 st.Page(P + "explorer3d.py", title="3D Mauza Explorer", icon="🌈")],
     "Python GIS libraries": [
         st.Page(P + "qa.py", title="01 Parcel QA (GeoPandas)", icon="🧭"),
         st.Page(P + "mutation.py", title="02 Mutation engine (Shapely)", icon="✂️"),

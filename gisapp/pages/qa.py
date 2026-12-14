@@ -5,6 +5,7 @@ import streamlit as st
 
 import parcel_qa as qa
 from gisapp.share import qp, task_actions
+from gisapp.view3d import show_3d
 from gisapp.common import AMBER, DATA, PINK, add_highlight, add_parcels, base_map, page_header, show_map, status
 
 page_header("Cadastral parcel QA", "Project 01", "GeoPandas, Shapely")
@@ -39,7 +40,18 @@ add_highlight(m, issues[issues.severity == "error"], PINK, "Errors", fields=["ru
 add_highlight(m, issues[issues.severity == "warning"], AMBER, "Warnings", fields=["rule", "khasra_no", "detail"], fill_opacity=.35)
 m._gs_legend = {"Error": PINK, "Warning (area)": AMBER}
 m._gs_title = "Parcel QA: " + ("contractor delivery" if layer == "parcel" else "clean reference")
-show_map(m, f"qa_{layer}")
+t2, t3 = st.tabs(["🗺️ 2D map", "🌈 3D issue view"])
+with t2:
+    show_map(m, f"qa_{layer}")
+with t3:
+    worst = issues.drop_duplicates("khasra_no").set_index("khasra_no")
+    v = p.assign(issue=p.khasra_no.map(worst.rule).fillna("passed"),
+                 severity=p.khasra_no.map(worst.severity).fillna("ok"),
+                 weight=p.khasra_no.map(worst.severity).map({"error": 3, "warning": 2}).fillna(0))
+    pal = {"passed": "#43A047", "area_mismatch": "#FB8C00", "overlap": "#E53935", "gap": "#FDD835",
+           "invalid_geometry": "#8E24AA", "duplicate_id": "#3949AB", "no_record_link": "#1E88E5"}
+    show_3d(v, "issue", "weight", fields=("khasra_no", "issue", "severity", "khewat_no"), palette=pal,
+            title="QA issues raised in 3D: errors tallest", key=f"qa3d_{layer}", max_height_m=35, legend_title="QA rule")
 st.subheader("Issue register")
 left, right = st.columns([4, 1])
 with left:

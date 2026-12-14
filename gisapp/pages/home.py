@@ -4,6 +4,7 @@ import pandas as pd
 import streamlit as st
 
 from gisapp.hero import hero_globe
+from gisapp.view3d import show_3d
 from gisapp.share import task_actions
 from gisapp.common import ACRE, DATA, add_highlight, add_parcels, base_map, database_ok, have_mapserver, layer, parcels, pg_dsn, show_map, table
 
@@ -26,7 +27,12 @@ m = base_map()
 add_parcels(m, p, colour_by="land_use", fields=("khasra_no", "khewat_no", "land_use", "crop"))
 add_highlight(m, layer("road"), "#F4F6F5", "Roads", fields=["name"], fill_opacity=0)
 m._gs_title = "Mauza 421 Nawan Kot: land use"
-show_map(m, "home_mauza")
+t2, t3 = st.tabs(["🗺️ 2D map", "🌈 3D view"])
+with t2:
+    show_map(m, "home_mauza")
+with t3:
+    show_3d(p, "land_use", "record_area_m2", fields=("khasra_no", "khewat_no", "land_use", "crop", "record_area_m2"),
+            title="Mauza 421 · land use · height = record area", key="home_3d", lines=layer("road"), max_height_m=30)
 left, right = st.columns([3, 2])
 with left:
     st.markdown("**Planted errors** (the answer key every QA tool is tested against):")

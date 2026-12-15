@@ -29,7 +29,7 @@ T = {
 t = lambda k: T[k][1 if UR else 0]  # noqa: E731
 if UR:
     st.markdown("<style>[data-testid='stMain'] .stMarkdown p,[data-testid='stMain'] label p,[data-baseweb='tab'] p"
-                "{font-family:'Noto Naskh Arabic','Public Sans',sans-serif}</style>"
+                "{font-family:'Public Sans','Noto Naskh Arabic',sans-serif}</style>"
                 "<link href='https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&display=swap' rel='stylesheet'>",
                 unsafe_allow_html=True)
 
